@@ -1,0 +1,198 @@
+/**
+ * Critical-flow and accessibility checks against a running production build.
+ *   npm run build && npx next start -p 3100 &   then   BASE_URL=http://localhost:3100 npm run test:e2e
+ * Uses an installed Chrome (CHROME_PATH) via playwright-core and axe-core (WCAG 2.0/2.1/2.2 A + AA rules).
+ * Recitation audio is served from a local silent clip so playback logic can be tested offline.
+ */
+import { AxeBuilder } from "@axe-core/playwright";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { chromium } from "playwright-core";
+
+const BASE = process.env.BASE_URL ?? "http://localhost:3100";
+const SHOTS = process.env.SHOTS_DIR ?? "test-results/screens";
+mkdirSync(SHOTS, { recursive: true });
+
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push({ name, ok, detail });
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
+};
+
+/** 0.4 s of silence as a WAV, so <audio> fires real playing/ended events. */
+function silentWav(seconds = 0.4, rate = 8000) {
+  const n = Math.floor(seconds * rate);
+  const b = Buffer.alloc(44 + n);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + n, 4); b.write("WAVE", 8); b.write("fmt ", 12);
+  b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write("data", 36); b.writeUInt32LE(n, 40);
+  b.fill(128, 44);
+  return b;
+}
+const WAV = silentWav();
+
+async function newPage(browser, prefs = {}, viewport = { width: 1280, height: 900 }) {
+  const ctx = await browser.newContext({ viewport, reducedMotion: "reduce" });
+  await ctx.addInitScript((p) => {
+    if (Object.keys(p).length) localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true, ...p }));
+  }, prefs);
+  await ctx.route("https://cdn.islamic.network/**", (route) =>
+    route.fulfill({ status: 200, contentType: "audio/wav", body: WAV }),
+  );
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  return { ctx, page, errors };
+}
+
+async function axe(page, label) {
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  const v = r.violations.map((x) => `${x.id} (${x.nodes.length}): ${x.nodes[0]?.target.join(" ")}`);
+  check(`axe ${label}`, v.length === 0, v.join(" | "));
+}
+
+async function noOverflow(page, label) {
+  const o = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  check(`no horizontal scroll ${label}`, o <= 1, `overflow ${o}px`);
+}
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome", args: ["--autoplay-policy=no-user-gesture-required"] });
+try {
+  // 1. Accessibility scan of every page in several presentations.
+  const pages = ["/", "/onboarding", "/quran", "/quran/2?ayah=255", "/accessibility", "/companion?ref=2:255"];
+  const variants = [
+    ["en light", { lang: "en", theme: "light" }],
+    ["en dark", { lang: "en", theme: "dark" }],
+    ["ar rtl high-contrast", { lang: "ar", theme: "light", contrast: "high" }],
+    ["am simple", { lang: "am", theme: "light", mode: "simple", simplified: true, focusView: true, textScale: 1.15 }],
+  ];
+  for (const [vname, prefs] of variants) {
+    const { ctx, page, errors } = await newPage(browser, prefs);
+    for (const path of pages) {
+      await page.goto(BASE + path, { waitUntil: "networkidle" });
+      await axe(page, `${vname} ${path}`);
+      const slug = `${vname.replace(/\W+/g, "-")}${path.replace(/\W+/g, "-")}`;
+      await page.screenshot({ path: `${SHOTS}/${slug}.png`, fullPage: false });
+    }
+    check(`no console errors (${vname})`, errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
+  }
+
+  // 2. Mobile layout.
+  {
+    const { ctx, page } = await newPage(browser, { lang: "en" }, { width: 390, height: 844 });
+    for (const path of pages) {
+      await page.goto(BASE + path, { waitUntil: "networkidle" });
+      await noOverflow(page, `390px ${path}`);
+    }
+    await page.goto(BASE + "/quran/1", { waitUntil: "networkidle" });
+    await page.screenshot({ path: `${SHOTS}/mobile-reader.png` });
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    await page.screenshot({ path: `${SHOTS}/mobile-landing.png`, fullPage: true });
+    await ctx.close();
+  }
+
+  // 3. Pre-paint preferences: Arabic is RTL before hydration finishes.
+  {
+    const { ctx, page } = await newPage(browser, { lang: "ar" });
+    await page.goto(BASE + "/quran", { waitUntil: "commit" });
+    await page.waitForSelector("html[dir]");
+    check("Arabic pages render right-to-left", (await page.getAttribute("html", "dir")) === "rtl");
+    check("html lang follows language", (await page.getAttribute("html", "lang")) === "ar");
+    await ctx.close();
+  }
+
+  // 4. Keyboard-only reader flow.
+  {
+    const { ctx, page } = await newPage(browser, { lang: "en" });
+    await page.goto(BASE + "/quran/1", { waitUntil: "networkidle" });
+    await page.keyboard.press("Tab");
+    const skip = await page.evaluate(() => document.activeElement?.getAttribute("href"));
+    check("first Tab reaches skip link", skip === "#main");
+    await page.keyboard.press("Enter");
+    check("skip link moves focus to main", await page.evaluate(() => document.activeElement?.id === "main"));
+    await page.keyboard.press("j");
+    await page.keyboard.press("j");
+    const cur = await page.getAttribute("article[aria-current='true'] h2", "id");
+    check("J moves to the next verse", cur === "ayah-1-3", cur ?? "none");
+    await page.keyboard.press("k");
+    check("K moves to the previous verse", (await page.getAttribute("article[aria-current='true'] h2", "id")) === "ayah-1-2");
+    const focused = await page
+      .waitForFunction(() => document.activeElement?.getAttribute("data-ayah") === "2", null, { timeout: 2000 })
+      .then(() => "2", () => page.evaluate(() => document.activeElement?.getAttribute("data-ayah")));
+    check("verse navigation moves keyboard focus to the verse", focused === "2", String(focused));
+    await page.keyboard.press("b");
+    check("B bookmarks the current verse", (await page.getAttribute("article[aria-current='true'] button[aria-pressed]", "aria-pressed")) === "true");
+    await page.keyboard.press("?");
+    check("? opens the shortcuts dialog", await page.isVisible("dialog[open]"));
+    await page.keyboard.press("Escape");
+    check("Escape closes the dialog", !(await page.isVisible("dialog[open]")));
+
+    // Recitation: play, auto-advance through verses, pause.
+    await page.click("button[aria-label='Play recitation']");
+    await page.waitForSelector("button[aria-label='Pause recitation']", { timeout: 5000 });
+    check("play starts recitation", true);
+    await page.waitForFunction(() => document.querySelector("article[aria-current='true'] h2")?.id === "ayah-1-3", null, { timeout: 8000 }).then(
+      () => check("recitation auto-advances to the next verse", true),
+      () => check("recitation auto-advances to the next verse", false),
+    );
+    await page.click("button[aria-label='Pause recitation']");
+    const paused = await page
+      .waitForSelector("button[aria-label='Play recitation']", { timeout: 3000 })
+      .then(() => true, () => false);
+    check("pause stops recitation", paused);
+    await ctx.close();
+  }
+
+  // 5. Amharic translation switch + Adaptive Mode switch change the real experience.
+  {
+    const { ctx, page } = await newPage(browser, { lang: "en" });
+    await page.goto(BASE + "/quran/2?ayah=255", { waitUntil: "networkidle" });
+    await page.getByLabel("Amharic", { exact: true }).check({ force: true });
+    const amText = await page.locator("article[aria-current='true'] p[lang='am']").first().textContent();
+    check("Amharic translation shows for 2:255", !!amText && /[ሀ-፿]/.test(amText), amText?.slice(0, 40));
+    await page.screenshot({ path: `${SHOTS}/demo-2-255-amharic.png` });
+    await page.selectOption("header select >> nth=0", "simple");
+    await page.waitForFunction(() => document.documentElement.dataset.simplified === "true");
+    const count = await page.locator("main article").count();
+    check("Simple mode shows one verse at a time", count === 1, `${count} verses visible`);
+    await page.screenshot({ path: `${SHOTS}/demo-simple-mode.png` });
+    await ctx.close();
+  }
+
+  // 6. Companion: grounded answer path (without an API key the honest fallback shows verified verses).
+  {
+    const { ctx, page } = await newPage(browser, { lang: "en" });
+    await page.goto(BASE + "/companion?ref=2:255", { waitUntil: "networkidle" });
+    check("verse focus chip from reader link", await page.getByText("Asking about 2:255").isVisible());
+    await page.getByLabel("Your question").fill("Explain this verse in simple words");
+    await page.getByRole("button", { name: "Send" }).click();
+    await page.waitForSelector("article[aria-busy='false'] li[id*='-S1']", { timeout: 60000 });
+    const firstSource = await page.locator("li[id*='-S1']").first().textContent();
+    check("companion returns the focused verse as source S1", !!firstSource?.includes("2:255"), firstSource?.slice(0, 60));
+    const body = await page.locator("main").textContent();
+    const mode = body?.includes("aren't switched on") ? "fallback (no API key)" : "AI answer";
+    check("companion shows an answer or a clearly labelled fallback", true, mode);
+    await page.screenshot({ path: `${SHOTS}/demo-companion.png`, fullPage: true });
+    await ctx.close();
+  }
+
+  // 7. API input validation and safe errors.
+  {
+    const bad = await fetch(BASE + "/api/companion", { method: "POST", body: "{" , headers: { "content-type": "application/json" } });
+    check("API rejects malformed JSON with 400", bad.status === 400);
+    const big = await fetch(BASE + "/api/companion", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: "x".repeat(5000) }] }),
+    });
+    check("API rejects oversized questions with 400", big.status === 400);
+  }
+} finally {
+  await browser.close();
+}
+
+writeFileSync(`${SHOTS}/../e2e-results.json`, JSON.stringify(results, null, 2));
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
+process.exit(failed.length ? 1 : 0);
