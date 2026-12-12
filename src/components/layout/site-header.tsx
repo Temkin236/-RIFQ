@@ -9,6 +9,7 @@ import { dictionaries, fmt } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
 import { setPrefs, useIsDark, usePrefs } from "@/lib/prefs/store";
 import { applyMode, LANGS, MODES, type AdaptiveMode, type Lang } from "@/lib/prefs/types";
+import { getSupabase, useSession } from "@/lib/sync/supabase";
 import { LogoMark } from "./logo";
 
 export function SiteHeader() {
@@ -23,6 +24,7 @@ export function SiteHeader() {
 
   const links = [
     { href: "/", label: t.nav.home },
+    { href: "/dashboard", label: t.nav.dashboard },
     { href: "/quran", label: t.nav.quran },
     { href: "/companion", label: t.nav.companion },
     { href: "/accessibility", label: t.nav.accessibility },
@@ -30,6 +32,7 @@ export function SiteHeader() {
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   const isDark = useIsDark();
+  const { session } = useSession();
 
   const changeMode = (mode: AdaptiveMode) => {
     setPrefs((p) => applyMode(p, mode));
@@ -86,6 +89,13 @@ export function SiteHeader() {
             onChange={(v) => changeLang(v as Lang)}
             options={LANGS.map((l) => ({ value: l, label: dictionaries[l].meta.nativeName, lang: l }))}
           />
+          <Link
+            href={session || !getSupabase() ? "/profile" : "/auth/sign-in"}
+            aria-current={pathname === "/profile" || pathname === "/auth/sign-in" ? "page" : undefined}
+            className="hidden min-h-target items-center rounded-xl border border-line px-3 font-semibold text-fg hover:bg-surface-2 md:inline-flex"
+          >
+            {session || !getSupabase() ? t.nav.profile : t.nav.signIn}
+          </Link>
           <button
             type="button"
             onClick={() => setPrefs({ theme: isDark ? "light" : "dark" })}
@@ -123,6 +133,14 @@ export function SiteHeader() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link
+                href={session || !getSupabase() ? "/profile" : "/auth/sign-in"}
+                className="flex min-h-target items-center rounded-xl px-4 text-lg font-semibold text-fg hover:bg-surface-2"
+              >
+                {session || !getSupabase() ? t.nav.profile : t.nav.signIn}
+              </Link>
+            </li>
           </ul>
           <HeaderSelect
             label={t.header.mode}

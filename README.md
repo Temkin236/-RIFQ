@@ -65,8 +65,8 @@ Import the repo, set `ANTHROPIC_API_KEY` in Project → Settings → Environment
 ## Tests (current results)
 
 - TypeScript strict, ESLint (Next + React Compiler rules): clean.
-- Unit tests (Vitest): 20/20 — dataset integrity, verse refs, search in 3 languages, request validation, grounding, rate limit, preference sanitising, mode presets, voice commands, i18n key/placeholder parity.
-- Browser tests (`tests/e2e/a11y-flows.mjs`, Chrome + axe-core, WCAG 2.0/2.1/2.2 A+AA rules): 54/54 — axe on 6 pages × 4 presentations (light, dark, Arabic RTL high-contrast, Amharic Simple mode), no horizontal scroll at 390 px, keyboard-only reader flow, recitation play/auto-advance/pause, Amharic switch on 2:255, Simple mode, companion grounding, API validation.
+- Unit tests (Vitest): 25/25 — dataset integrity, verse refs, search in 3 languages, request validation, grounding, rate limit, preference sanitising, mode presets, voice commands, i18n key/placeholder parity.
+- Browser tests (`tests/e2e/a11y-flows.mjs`, Chrome + axe-core, WCAG 2.0/2.1/2.2 A+AA rules): 77/77 — axe on 6 pages × 4 presentations (light, dark, Arabic RTL high-contrast, Amharic Simple mode), no horizontal scroll at 390 px, keyboard-only reader flow, recitation play/auto-advance/pause, Amharic switch on 2:255, Simple mode, companion grounding, API validation.
 
 Automated checks don't prove WCAG conformance. Not yet done: testing with NVDA/JAWS/VoiceOver/TalkBack and with disabled users.
 

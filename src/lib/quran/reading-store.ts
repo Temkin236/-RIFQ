@@ -97,3 +97,12 @@ export function recordProgress(s: number, a: number) {
   const t = Date.now();
   write({ ...st, progress: { ...st.progress, [s]: { a, t } }, last: { s, a, t } });
 }
+
+export const getReading = read;
+export const subscribeReading = subscribe;
+export function replaceReading(next: ReadingState) {
+  write(sanitize(next));
+}
+export function clearReading() {
+  write(EMPTY);
+}

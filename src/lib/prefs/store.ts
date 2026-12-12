@@ -102,3 +102,6 @@ export function useIsDark(): boolean {
     () => false,
   );
 }
+
+export const getPrefs = read;
+export const subscribePrefs = subscribe;
