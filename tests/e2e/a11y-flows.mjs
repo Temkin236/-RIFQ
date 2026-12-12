@@ -633,6 +633,105 @@ try {
     await ctx.close();
   }
 
+  // 18. RIFQ Garden: only real activity counts, nothing is pretended, and it stays accessible.
+  {
+    const { ctx, page, errors } = await newPage(browser, { mode: "standard" });
+    const garden = () => page.evaluate(() => JSON.parse(localStorage.getItem("rifq.garden.v1") ?? "{}"));
+    await page.goto(BASE + "/garden", { waitUntil: "networkidle" });
+    check("Garden: says items are not religious merit", ((await page.getByTestId("garden-disclaimer").textContent()) ?? "").includes("not religious merit"));
+    check("Garden: empty garden explains how it grows", await page.getByText("Your garden is ready to grow").isVisible());
+    check("Garden: no leaderboard", (await page.getByText(/leaderboard/i).count()) === 1); // only the privacy sentence saying there is none
+    await axe(page, "Garden (empty)");
+
+    // Skipping quickly through verses does not count; staying on a verse does.
+    await page.goto(BASE + "/quran/112", { waitUntil: "networkidle" });
+    await page.locator("body").click({ position: { x: 5, y: 300 } });
+    for (let i = 0; i < 3; i++) await page.keyboard.press("j");
+    await page.waitForTimeout(1500);
+    check("Garden: skipping through verses records nothing", ((await garden()).events ?? []).length === 0);
+    await page.waitForTimeout(5000);
+    const evs = (await garden()).events ?? [];
+    check("Garden: a verse read for 5 seconds is recorded once", evs.length === 1 && evs[0].id.startsWith("quran:112:4:"), JSON.stringify(evs.map((e) => e.id)));
+    const unlock = page.getByTestId("garden-unlock");
+    await unlock.waitFor({ timeout: 5000 });
+    const unlockText = (await unlock.textContent()) ?? "";
+    check("Garden: unlock names the item, title and reason", unlockText.includes("Noor Star") && unlockText.includes("First step") && unlockText.includes("Your first day of activity"));
+    check("Garden: unlock message does not take focus", await page.evaluate(() => !document.querySelector("[data-testid=garden-unlock]")?.contains(document.activeElement)));
+    await axe(page, "Garden unlock message");
+    await unlock.getByRole("button", { name: "Continue" }).click();
+    check("Garden: unlock message can be dismissed", (await unlock.count()) === 0);
+
+    // Goals: create, edit, pause, delete with the keyboard-accessible form.
+    await page.goto(BASE + "/garden", { waitUntil: "networkidle" });
+    check("Garden: streak shows one day", ((await page.getByTestId("garden-streak").textContent()) ?? "").includes("1 day"));
+    check("Garden: calendar marks today as active", (await page.getByTestId("garden-calendar").getByText(/: active, 1 activities/).count()) === 1);
+    await page.getByRole("button", { name: "Add a goal" }).click();
+    const form = page.getByTestId("goal-form");
+    await form.getByLabel("What").selectOption("quran");
+    await form.getByLabel("How many").fill("2");
+    await form.getByLabel("Every").selectOption("day");
+    await form.getByRole("button", { name: "Save goal" }).click();
+    const goal = page.getByTestId("goal-list").locator("li").first();
+    check("Garden: goal shows real progress", ((await goal.textContent()) ?? "").includes("1 of 2"));
+    check("Garden: goal progress bar has a text value", (await goal.getByRole("progressbar").getAttribute("aria-valuetext")) === "1 of 2");
+    await goal.getByRole("button", { name: /^Pause:/ }).click();
+    check("Garden: goal can be paused", ((await goal.textContent()) ?? "").includes("Paused"));
+    await goal.getByRole("button", { name: /^Edit:/ }).click();
+    await page.getByTestId("goal-form").getByLabel("How many").fill("1");
+    await page.getByTestId("goal-form").getByRole("button", { name: "Save goal" }).click();
+    check("Garden: editing a goal updates it", ((await goal.textContent()) ?? "").includes("Goal met for this period."));
+    await page.getByTestId("garden-unlock").waitFor({ timeout: 5000 });
+    check("Garden: meeting a goal adds a Growth Bloom", ((await page.getByTestId("garden-unlock").textContent()) ?? "").includes("Growth Bloom"));
+    await page.getByTestId("garden-unlock").getByRole("button", { name: "Continue" }).click();
+    await goal.getByRole("button", { name: /^Delete:/ }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    check("Garden: goal can be deleted", (await page.getByTestId("goal-list").locator("li").count()) === 0 || (await page.getByText("No goals yet").isVisible()));
+
+    // Notes: too short is refused with a message; a real note counts and stays on the device.
+    await page.getByLabel("Your note").fill("short");
+    await page.getByRole("button", { name: "Save note" }).click();
+    check("Garden: a too-short note is refused with a message", await page.getByRole("alert").filter({ hasText: "at least 20" }).isVisible());
+    await page.getByLabel("Act of kindness").check();
+    await page.getByLabel("Your note").fill("Helped my neighbour carry groceries up the stairs.");
+    await page.getByRole("button", { name: "Save note" }).click();
+    check("Garden: note saved and listed", await page.getByTestId("garden-notes").getByText("Helped my neighbour").isVisible());
+    check("Garden: kindness counts toward its milestone", ((await page.getByTestId("garden-achievements").textContent()) ?? "").includes("1 of 3"));
+
+    // Correct a record; pause the streak.
+    const before = ((await garden()).events ?? []).length;
+    await page.getByTestId("garden-activity").getByRole("button", { name: /^Remove: Read 112:4/ }).click();
+    check("Garden: a record can be removed", ((await garden()).events ?? []).length === before - 1);
+    check("Garden: milestones already reached stay", ((await page.getByTestId("garden-collection").textContent()) ?? "").includes("Noor Star1 collected"));
+    await page.getByRole("switch", { name: "Pause my streak" }).click();
+    check("Garden: streak can be paused", await page.getByText(/Streak paused since/).isVisible());
+    await axe(page, "Garden (with data)");
+
+    // Dashboard preview, and the setting that hides it.
+    await page.goto(BASE + "/dashboard", { waitUntil: "networkidle" });
+    check("Garden: dashboard shows the garden card", await page.getByTestId("garden-card").isVisible());
+    await page.goto(BASE + "/garden", { waitUntil: "networkidle" });
+    await page.getByRole("switch", { name: "Show the garden on My RIFQ" }).click();
+    await page.goto(BASE + "/dashboard", { waitUntil: "networkidle" });
+    check("Garden: dashboard card can be hidden", (await page.getByTestId("garden-card").count()) === 0);
+
+    // Tracking off records nothing new.
+    await page.goto(BASE + "/garden", { waitUntil: "networkidle" });
+    await page.getByRole("switch", { name: "Track my activity for the garden" }).click();
+    const n0 = ((await garden()).events ?? []).length;
+    await page.goto(BASE + "/quran/1", { waitUntil: "networkidle" });
+    await page.waitForTimeout(6000);
+    check("Garden: with tracking off, nothing is recorded", ((await garden()).events ?? []).length === n0);
+    check("Garden: no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
+
+    // Phone width, Arabic RTL.
+    const m = await newPage(browser, { lang: "ar" }, { width: 390, height: 844 });
+    await m.page.goto(BASE + "/garden", { waitUntil: "networkidle" });
+    await noOverflow(m.page, "Garden 390px Arabic");
+    await axe(m.page, "Garden Arabic phone");
+    await m.ctx.close();
+  }
+
   // 14. API input validation and safe errors.
   {
     const bad = await fetch(BASE + "/api/companion", { method: "POST", body: "{" , headers: { "content-type": "application/json" } });

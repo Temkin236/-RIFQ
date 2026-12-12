@@ -13,7 +13,9 @@ interface Options {
   rate: number;
   repeatCount: number;
   autoAdvance: boolean;
-  onEvent?: (e: { type: "playing"; index: number } | { type: "paused" } | { type: "ended" } | { type: "error" }) => void;
+  onEvent?: (
+    e: { type: "playing"; index: number } | { type: "paused" } | { type: "ended" } | { type: "error" } | { type: "verseEnded"; index: number },
+  ) => void;
   mediaTitle: string;
 }
 
@@ -107,6 +109,7 @@ export function useRecitation(o: Options) {
     };
     const onEnded = () => {
       const { index, ayahs, autoAdvance, setIndex } = latest.current;
+      latest.current.onEvent?.({ type: "verseEnded", index });
       playsLeft.current -= 1;
       if (playsLeft.current > 0) {
         audio.currentTime = 0;
