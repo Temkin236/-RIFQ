@@ -155,7 +155,7 @@ export function DhikrCard({ d, verses, compact = false }: { d: Dhikr; verses: Re
           <span className="rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-brand">
             {d.count > 1 ? fmt(A.repeat, { count: formatNumber(d.count, lang) }) : A.once}
           </span>
-          <Button variant={done ? "secondary" : "primary"} onClick={countOne} disabled={done || !today} aria-label={`${d.count > 1 ? A.countOne : A.markDone} (${fmt(A.counted, { n: formatNumber(n, lang), count: formatNumber(d.count, lang) })})`}>
+          <Button variant={done ? "secondary" : "primary"} onClick={countOne} disabled={done || !today}>
             {done ? <IconCheck /> : null}
             {done ? A.done : d.count > 1 ? `${A.countOne} · ${formatNumber(n, lang)}/${formatNumber(d.count, lang)}` : A.markDone}
           </Button>

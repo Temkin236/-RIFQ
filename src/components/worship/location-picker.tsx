@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { announce } from "@/components/a11y/announcer";
 import { Button } from "@/components/ui/button";
 import { IconPin } from "@/components/ui/icons";
@@ -20,7 +20,11 @@ export function LocationPicker({ startOpen = false }: { startOpen?: boolean }) {
   const [geo, setGeo] = useState<GeoStatus>("idle");
   const [manualError, setManualError] = useState(false);
   const id = useId();
-  const deviceTz = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC";
+  const deviceTz = useSyncExternalStore(
+    () => () => {},
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+    () => "UTC",
+  );
 
   const choose = (loc: WorshipLocation) => {
     setWorship((s) => ({ ...s, location: loc }));
@@ -145,6 +149,7 @@ export function LocationPicker({ startOpen = false }: { startOpen?: boolean }) {
             </label>
             <input
               id={`${id}-tz`}
+              key={deviceTz}
               name="tz"
               defaultValue={deviceTz}
               autoComplete="off"

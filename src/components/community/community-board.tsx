@@ -97,7 +97,8 @@ export function CommunityBoard() {
 
           <section aria-live="polite" aria-busy={load.state === "loading"} className="mt-8">
             {load.state === "loading" && (
-              <div className="grid gap-5 md:grid-cols-2" aria-label={C.loading}>
+              <div className="grid gap-5 md:grid-cols-2">
+                <p className="sr-only">{C.loading}</p>
                 <div className="skeleton h-56" />
                 <div className="skeleton h-56" />
               </div>

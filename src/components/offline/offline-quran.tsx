@@ -35,7 +35,11 @@ export function OfflineQuran() {
   const O = t.offline;
   const count = useSyncExternalStore(subscribe, () => saved, () => null);
   const [job, setJob] = useState<Job>({ state: "idle" });
-  const supported = typeof navigator !== "undefined" && "serviceWorker" in navigator && typeof caches !== "undefined";
+  const supported = useSyncExternalStore(
+    () => () => {},
+    () => "serviceWorker" in navigator && typeof caches !== "undefined",
+    () => true,
+  );
 
   const download = async () => {
     const reg = await navigator.serviceWorker.ready.catch(() => null);

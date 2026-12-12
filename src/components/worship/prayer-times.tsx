@@ -48,12 +48,12 @@ export function PrayerTimesView() {
 
         {info && (
           <Card className="overflow-hidden">
-            <div className="bg-brand p-6 text-on-brand sm:p-8">
-              <p className="text-sm font-semibold uppercase tracking-[0.14em] opacity-90">{W.next}</p>
+            <div data-theme="dark" className="hero-stage-bg p-6 text-fg sm:p-8">
+              <p className="eyebrow">{W.next}</p>
               <p className="mt-2 font-display text-4xl font-semibold" data-testid="next-prayer">
                 {fmt(W.nextIn, { prayer: W.prayers[info.next.name], time: durationText(minutesUntil(info.next.at, info.now), W) })}
               </p>
-              <p className="mt-1 text-lg opacity-90">
+              <p className="mt-1 text-lg text-muted">
                 {fmt(W.nextAt, { prayer: W.prayers[info.next.name], time: formatTime(info.next.at, info.location.tz, locale) })}
               </p>
             </div>

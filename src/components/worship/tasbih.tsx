@@ -77,7 +77,6 @@ export function TasbihView() {
           type="button"
           onClick={() => add(1)}
           aria-describedby={`${id}-hint`}
-          aria-label={`${T.tap}: ${phrase.tr}. ${fmt(T.progress, { count: formatNumber(tasbih.count, lang), target: formatNumber(tasbih.target, lang) })}`}
           className="press group relative mt-8 aspect-square w-64 max-w-full rounded-full sm:w-72"
           data-testid="tasbih-button"
         >
@@ -98,12 +97,15 @@ export function TasbihView() {
           </svg>
           <span
             key={pulse}
-            className="tasbih-bead absolute inset-5 flex flex-col items-center justify-center rounded-full bg-brand text-on-brand shadow-[inset_0_2px_0_rgb(255_255_255/0.15),0_18px_40px_-18px_rgb(7_29_25/0.7)] group-hover:bg-brand-strong"
+            className="tasbih-bead absolute inset-5 flex flex-col items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#13705d,#073f35_70%)] text-[#f8f5ec] shadow-[inset_0_2px_0_rgb(255_255_255/0.15),inset_0_0_0_2px_rgb(214_180_106/0.5),0_18px_40px_-18px_rgb(7_29_25/0.7)] group-hover:brightness-110 [[data-contrast=high]_&]:bg-black"
           >
-            <span className="font-display text-7xl font-semibold tabular-nums" data-testid="tasbih-count" aria-hidden="true">
+            <span className="sr-only">
+              {T.tap}: {phrase.tr}.{" "}
+            </span>
+            <span className="font-display text-7xl font-semibold tabular-nums" data-testid="tasbih-count">
               {formatNumber(tasbih.count, lang)}
             </span>
-            <span className="mt-1 text-lg opacity-90" aria-hidden="true">
+            <span className="mt-1 text-lg opacity-90">
               {fmt(T.progress, { count: "", target: formatNumber(tasbih.target, lang) }).trim()}
             </span>
           </span>
