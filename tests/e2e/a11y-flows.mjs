@@ -59,7 +59,7 @@ async function noOverflow(page, label) {
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome", args: ["--autoplay-policy=no-user-gesture-required"] });
 try {
   // 1. Accessibility scan of every page in several presentations.
-  const pages = ["/", "/onboarding", "/quran", "/quran/2?ayah=255", "/accessibility", "/companion?ref=2:255"];
+  const pages = ["/", "/onboarding", "/dashboard", "/profile", "/auth/sign-in", "/quran", "/quran/2?ayah=255", "/accessibility", "/companion?ref=2:255"];
   const variants = [
     ["en light", { lang: "en", theme: "light" }],
     ["en dark", { lang: "en", theme: "dark" }],
@@ -177,7 +177,47 @@ try {
     await ctx.close();
   }
 
-  // 7. API input validation and safe errors.
+  // 7. Dashboard reflects reading, and profile can export and delete on-device data.
+  {
+    const { ctx, page } = await newPage(browser, { lang: "en" });
+    await page.goto(BASE + "/quran/2?ayah=255", { waitUntil: "networkidle" });
+    await page.keyboard.press("b");
+    await page.goto(BASE + "/dashboard", { waitUntil: "networkidle" });
+    check("dashboard continues at the last verse", await page.getByText("Al-Baqarah, verse 255").first().isVisible());
+    check("dashboard shows a verse of the day", (await page.locator("#dash-daily ~ figure p[lang='ar']").count()) === 1);
+    check("dashboard lists the bookmark", await page.getByRole("link", { name: "Al-Baqarah 2:255" }).isVisible());
+    await page.screenshot({ path: `${SHOTS}/dashboard.png`, fullPage: true });
+    await page.goto(BASE + "/profile", { waitUntil: "networkidle" });
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download my data" }).click()]);
+    check("profile exports data as JSON", download.suggestedFilename().startsWith("rifq-data-"));
+    await page.getByRole("button", { name: "Delete data on this device" }).click();
+    await page.getByRole("button", { name: "Yes, delete" }).click();
+    const left = await page.evaluate(() => JSON.parse(localStorage.getItem("rifq.reading.v1") ?? "{}").bookmarks?.length ?? 0);
+    check("profile deletes on-device data", left === 0);
+    await ctx.close();
+  }
+
+  // 8. Email sign-in (only when the build has a Supabase URL; the auth API is mocked here).
+  if (process.env.E2E_SUPABASE_URL) {
+    const { ctx, page } = await newPage(browser, { lang: "en" });
+    let otpBody = null;
+    await ctx.route(`${process.env.E2E_SUPABASE_URL}/**`, async (route) => {
+      if (route.request().url().includes("/auth/v1/otp")) otpBody = route.request().postDataJSON();
+      await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+    });
+    await page.goto(BASE + "/auth/sign-in", { waitUntil: "networkidle" });
+    await page.getByLabel("Email address").fill("not-an-email");
+    await page.getByRole("button", { name: "Send sign-in link" }).click();
+    check("sign-in validates the email address", await page.getByText("Enter an email address like").isVisible());
+    await page.getByLabel("Email address").fill("reader@example.com");
+    await page.getByRole("button", { name: "Send sign-in link" }).click();
+    await page.locator("main p", { hasText: "Check your email" }).waitFor({ timeout: 5000 }).catch(() => {});
+    check("sign-in sends a magic link request", otpBody?.email === "reader@example.com", JSON.stringify(otpBody));
+    check("sign-in confirms the email was sent", await page.locator("main p", { hasText: "Check your email" }).isVisible());
+    await ctx.close();
+  }
+
+  // 9. API input validation and safe errors.
   {
     const bad = await fetch(BASE + "/api/companion", { method: "POST", body: "{" , headers: { "content-type": "application/json" } });
     check("API rejects malformed JSON with 400", bad.status === 400);

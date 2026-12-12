@@ -67,3 +67,8 @@ export function saveConversation(c: Conversation) {
 export function deleteConversation(id: string) {
   write(read().filter((x) => x.id !== id));
 }
+
+export function clearConversations() {
+  write([]);
+}
+export const getConversations = read;
