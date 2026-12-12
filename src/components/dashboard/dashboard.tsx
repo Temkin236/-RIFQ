@@ -13,6 +13,11 @@ import { SURAHS, surahName } from "@/lib/quran/meta";
 import { useReading } from "@/lib/quran/reading-store";
 import type { Ayah } from "@/lib/quran/types";
 import { useSyncStatus } from "@/lib/sync/engine";
+import type { VerseLite } from "@/lib/quran/load";
+import { useNow } from "@/lib/time/clock";
+import { hijriDate } from "@/lib/worship/hijri";
+import { CommunityCard, DuaCard, LearningCard, PrayerCard } from "./dash-cards";
+import { JourneyCard } from "./journey-card";
 
 export interface DailyVerse {
   surah: number;
@@ -23,11 +28,12 @@ export interface DailyVerse {
 
 const noop = () => () => {};
 
-export function Dashboard({ daily }: { daily: DailyVerse[] }) {
+export function Dashboard({ daily, duaVerses }: { daily: DailyVerse[]; duaVerses: Record<string, VerseLite> }) {
   const { t, lang } = useI18n();
   const prefs = usePrefs();
   const reading = useReading();
   const sync = useSyncStatus();
+  const now = useNow();
   // The date is only known in the browser (and in the visitor's time zone), so pick after hydration.
   const day = useSyncExternalStore(noop, () => localDayNumber(new Date()), () => null);
   const verse = day === null ? null : daily[day % daily.length];
@@ -36,19 +42,24 @@ export function Dashboard({ daily }: { daily: DailyVerse[] }) {
   const started = Object.keys(reading.progress).length;
   const completed = Object.entries(reading.progress).filter(([s, p]) => p.a >= SURAHS[Number(s) - 1].verses).length;
   const simple = prefs.simplified;
-  const card = "rounded-3xl border border-line bg-card p-6 shadow-soft";
+  const card = "rounded-3xl glass p-6";
   const translation = (a: Ayah) => (prefs.translation === "am" || (lang === "am" && prefs.translation === "both") ? a.am : a.en);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
       <header>
-        <p className="text-lg font-semibold text-accent-ink">{t.dashboard.greeting}</p>
+        <p className="text-lg font-semibold text-accent-ink">
+          {t.dashboard.greeting}
+          {now && <span className="font-normal text-muted"> · {hijriDate(now, lang)}</span>}
+        </p>
         <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{t.dashboard.title}</h1>
         <p className="mt-3 text-lg text-muted">{t.dashboard.intro}</p>
-        <p className="mt-2 text-sm text-muted">{sync === "synced" ? t.dashboard.syncedNote : sync === "error" ? t.auth.syncError : t.dashboard.localNote}</p>
+        <p className="mt-2 text-sm text-muted">{sync === "synced" ? t.dashboard.syncedNote : sync === "offline" ? t.offline.syncPaused : sync === "error" ? t.auth.syncError : t.dashboard.localNote}</p>
       </header>
 
-      <div className={`mt-10 grid gap-6 ${simple ? "" : "lg:grid-cols-3"}`}>
+      <div className={`mt-10 grid gap-6 ${simple ? "" : "lg:grid-flow-dense lg:grid-cols-3"}`}>
+        <PrayerCard />
+
         {/* Continue reading */}
         <section aria-labelledby="dash-continue" className={`${card} ${simple ? "" : "lg:col-span-2"}`}>
           <h2 id="dash-continue" className="flex items-center gap-2 text-xl font-semibold">
@@ -80,6 +91,8 @@ export function Dashboard({ daily }: { daily: DailyVerse[] }) {
             </div>
           )}
         </section>
+
+        {!simple && <JourneyCard />}
 
         {/* Experience */}
         {!simple && (
@@ -132,9 +145,11 @@ export function Dashboard({ daily }: { daily: DailyVerse[] }) {
               <p className="secondary-ui mt-3 text-xs text-muted">{t.dashboard.dailyVerseNote}</p>
             </figure>
           ) : (
-            <div className="mt-4 h-40 animate-pulse rounded-2xl bg-surface-2" aria-hidden="true" />
+            <div className="skeleton mt-4 h-40" aria-hidden="true" />
           )}
         </section>
+
+        <DuaCard verses={duaVerses} />
 
         {/* Reading stats */}
         {!simple && (
@@ -185,6 +200,9 @@ export function Dashboard({ daily }: { daily: DailyVerse[] }) {
             )}
           </section>
         )}
+
+        {!simple && <LearningCard />}
+        {!simple && <CommunityCard />}
 
         {/* Companion */}
         <section aria-labelledby="dash-ai" className={`${card} border-brand/40`}>

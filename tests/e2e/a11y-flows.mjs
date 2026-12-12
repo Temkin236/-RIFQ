@@ -5,7 +5,7 @@
  * Recitation audio is served from a local silent clip so playback logic can be tested offline.
  */
 import { AxeBuilder } from "@axe-core/playwright";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3100";
@@ -38,6 +38,12 @@ async function newPage(browser, prefs = {}, viewport = { width: 1280, height: 90
   await ctx.route("https://cdn.islamic.network/**", (route) =>
     route.fulfill({ status: 200, contentType: "audio/wav", body: WAV }),
   );
+  if (process.env.E2E_SUPABASE_URL) {
+    // Signed-out database reads return empty lists, like a fresh project.
+    await ctx.route(`${process.env.E2E_SUPABASE_URL}/**`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: route.request().url().includes("/rest/v1/") ? "[]" : "{}" }),
+    );
+  }
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -59,7 +65,12 @@ async function noOverflow(page, label) {
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome", args: ["--autoplay-policy=no-user-gesture-required"] });
 try {
   // 1. Accessibility scan of every page in several presentations.
-  const pages = ["/", "/onboarding", "/dashboard", "/profile", "/auth/sign-in", "/quran", "/quran/2?ayah=255", "/accessibility", "/companion?ref=2:255"];
+  const pages = [
+    "/", "/onboarding", "/dashboard", "/profile", "/auth/sign-in", "/quran", "/quran/2?ayah=255", "/accessibility", "/companion?ref=2:255",
+    "/worship", "/worship/qibla", "/worship/tasbih", "/worship/adhkar", "/learn", "/learn/letters", "/learn/reading", "/learn/tajweed",
+    "/community", "/offline",
+  ];
+  const located = { source: "city", label: "Addis Ababa, Ethiopia", lat: 9.03, lon: 38.74, tz: "Africa/Addis_Ababa" };
   const variants = [
     ["en light", { lang: "en", theme: "light" }],
     ["en dark", { lang: "en", theme: "dark" }],
@@ -68,6 +79,7 @@ try {
   ];
   for (const [vname, prefs] of variants) {
     const { ctx, page, errors } = await newPage(browser, prefs);
+    await ctx.addInitScript((loc) => localStorage.setItem("rifq.worship.v1", JSON.stringify({ location: loc })), located);
     for (const path of pages) {
       await page.goto(BASE + path, { waitUntil: "networkidle" });
       await axe(page, `${vname} ${path}`);
@@ -203,7 +215,8 @@ try {
     let otpBody = null;
     await ctx.route(`${process.env.E2E_SUPABASE_URL}/**`, async (route) => {
       if (route.request().url().includes("/auth/v1/otp")) otpBody = route.request().postDataJSON();
-      await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+      const isRest = route.request().url().includes("/rest/v1/");
+      await route.fulfill({ status: 200, contentType: "application/json", body: isRest ? "[]" : "{}" });
     });
     await page.goto(BASE + "/auth/sign-in", { waitUntil: "networkidle" });
     await page.getByLabel("Email address").fill("not-an-email");
@@ -217,7 +230,251 @@ try {
     await ctx.close();
   }
 
-  // 9. API input validation and safe errors.
+  // 9. Worship companion: location, prayer times, Qibla, tasbih and adhkar.
+  {
+    const { ctx, page, errors } = await newPage(browser, { lang: "en" });
+    await page.goto(BASE + "/worship", { waitUntil: "networkidle" });
+    check("prayer times ask for a location instead of guessing", await page.getByText("RIFQ never guesses your location").isVisible());
+    await page.getByLabel("Choose a city").selectOption("addis-ababa");
+    await page.getByTestId("prayer-table").waitFor();
+    const rows = await page.getByTestId("prayer-table").locator("tbody tr").count();
+    check("prayer table lists Fajr to Isha", rows === 6, `${rows} rows`);
+    check("next prayer countdown shows", /in \d/.test((await page.getByTestId("next-prayer").textContent()) ?? ""));
+    check("Hijri date shows", /AH/.test((await page.getByTestId("hijri-date").textContent()) ?? ""));
+    const before = await page.getByTestId("prayer-table").locator("tbody tr").nth(3).locator("td").textContent();
+    await page.getByText("Hanafi (later Asr)").click();
+    const after = await page.getByTestId("prayer-table").locator("tbody tr").nth(3).locator("td").textContent();
+    check("Hanafi Asr changes the Asr time", before !== after, `${before} → ${after}`);
+    await page.getByRole("link", { name: "Qibla" }).first().click();
+    await page.getByTestId("qibla-bearing").waitFor();
+    check("Qibla bearing is given in words", /The Qibla is \d+° from true north, towards the north/.test((await page.getByTestId("qibla-bearing").textContent()) ?? ""), (await page.getByTestId("qibla-bearing").textContent()) ?? "");
+    await page.getByRole("button", { name: "Turn on live compass" }).click();
+    await page.getByText("No compass sensor was found").waitFor({ timeout: 6000 }).catch(() => {});
+    check("compass explains when no sensor exists", await page.getByText("No compass sensor was found").isVisible());
+    await page.goto(BASE + "/worship/tasbih", { waitUntil: "networkidle" });
+    await page.getByTestId("tasbih-button").click();
+    await page.getByTestId("tasbih-button").focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("+");
+    await page.keyboard.press("-");
+    check("tasbih counts by tap and keyboard", (await page.getByTestId("tasbih-count").textContent()) === "2");
+    await page.reload({ waitUntil: "networkidle" });
+    check("tasbih count persists", (await page.getByTestId("tasbih-count").textContent()) === "2");
+    await page.goto(BASE + "/worship/adhkar", { waitUntil: "networkidle" });
+    const kursi = page.locator("#morning li").first();
+    const kursiText = JSON.parse(readFileSync("src/data/quran/surahs/2.json", "utf8")).ayahs[254].ar;
+    check("Ayat al-Kursi comes from the verified dataset", ((await kursi.locator('[lang="ar"]').first().textContent()) ?? "").includes(kursiText));
+    const hadith = page.locator("#afterPrayer li").nth(1);
+    check("hadith adhkar show their source", ((await hadith.textContent()) ?? "").includes("Sahih Muslim 597"));
+    for (let i = 0; i < 33; i++) await hadith.getByRole("button", { name: /Count one/ }).click();
+    check("adhkar counter completes", await hadith.getByRole("button", { name: /Done today/ }).isVisible());
+    check("no console errors (worship)", errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
+  }
+
+  // 10. Learning: quiz completes a lesson; progress shows on the overview.
+  {
+    const { ctx, page, errors } = await newPage(browser, { lang: "en" });
+    await page.goto(BASE + "/learn/letters", { waitUntil: "networkidle" });
+    const lesson = page.locator("#letters-1");
+    for (const name of ["Alif", "Bā'", "Tā'", "Thā'"]) {
+      await lesson.getByRole("button", { name, exact: true }).first().click();
+    }
+    check("letter quiz completes the lesson", await lesson.getByText("All correct!").isVisible());
+    await page.goto(BASE + "/learn/reading", { waitUntil: "networkidle" });
+    const fatiha = page.locator("#reading-1");
+    check("reading practice shows Al-Fatiha's 7 verses", (await fatiha.locator("ol > li").count()) === 7);
+    await fatiha.getByRole("button", { name: /Listen 1:1/ }).click();
+    await page.waitForTimeout(300);
+    await page.goto(BASE + "/learn", { waitUntil: "networkidle" });
+    check("learning progress is tracked", ((await page.getByTestId("learn-overall").textContent()) ?? "").startsWith("1 of"));
+    check("no console errors (learn)", errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
+  }
+
+  // 11. Community without a database shows no fake posts.
+  if (!process.env.E2E_SUPABASE_URL) {
+    const { ctx, page } = await newPage(browser, { lang: "en" });
+    await page.goto(BASE + "/community", { waitUntil: "networkidle" });
+    check("community explains the missing database instead of showing examples", await page.getByTestId("community-not-configured").isVisible());
+    await ctx.close();
+  }
+
+  // 12. Adaptive Mode changes real behaviour on the new pages.
+  {
+    const { ctx, page } = await newPage(browser, { lang: "en", mode: "simple", simplified: true });
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    check("Simple mode removes the decorative 3D scene", !(await page.getByTestId("hero-scene").isVisible()));
+    await ctx.close();
+    const listen = await newPage(browser, { lang: "en", mode: "listen", announce: true });
+    await listen.page.goto(BASE + "/worship/tasbih", { waitUntil: "networkidle" });
+    await listen.page.getByTestId("tasbih-button").click();
+    await listen.page.waitForTimeout(200);
+    const live = await listen.page.locator("[aria-live]").allTextContents();
+    check("Listen mode announces every tasbih count", live.some((x) => x.trim() === "1"), JSON.stringify(live));
+    await listen.ctx.close();
+  }
+
+  // 13. Offline: the service worker serves saved pages and the offline page.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "allow" });
+    await ctx.addInitScript(() => localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true, lang: "en" })));
+    const page = await ctx.newPage();
+    await page.goto(BASE + "/quran", { waitUntil: "networkidle" });
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.waitForFunction(async () => (await (await caches.open("rifq-pages-v1")).keys()).length >= 10, null, { timeout: 30000 }).catch(() => {});
+    await page.getByRole("button", { name: /Save all 114 surahs/ }).click();
+    await page.getByTestId("offline-count").filter({ hasText: "114 of 114" }).waitFor({ timeout: 180000 }).catch(() => {});
+    check("all 114 surahs are saved for offline reading", ((await page.getByTestId("offline-count").textContent()) ?? "").includes("114 of 114"));
+    await ctx.setOffline(true);
+    await page.goto(BASE + "/quran/36?ayah=1");
+    check("a saved surah opens offline", ((await page.locator("h1").first().textContent()) ?? "").includes("Ya-Sin") || ((await page.locator("h1").first().textContent()) ?? "").includes("يس"), (await page.locator("h1").first().textContent()) ?? "");
+    check("offline banner is shown", await page.getByTestId("offline-banner").isVisible());
+    await page.goto(BASE + "/worship/tasbih");
+    await page.getByTestId("tasbih-button").click();
+    check("tasbih works offline", (await page.getByTestId("tasbih-count").textContent()) === "1");
+    await page.goto(BASE + "/community/moderate");
+    check("unsaved pages show the offline page", ((await page.locator("h1").first().textContent()) ?? "").includes("You're offline"));
+    await page.goto(BASE + "/companion");
+    check("companion explains it needs a connection", await page.getByTestId("companion-offline").isVisible().catch(() => false));
+    await ctx.setOffline(false);
+    await ctx.close();
+  }
+
+  // 15. Real WebGL 3D: rendered by Three.js, with fallbacks that keep every feature working.
+  {
+    const scenes = (page) =>
+      page.$$eval("[data-scene]", (els) => els.map((e) => ({ name: e.dataset.scene, webgl: e.dataset.webgl, renderer: e.dataset.renderer, calls: Number(e.dataset.drawCalls ?? 0), tris: Number(e.dataset.triangles ?? 0), tier: e.dataset.tier, loop: e.dataset.frameloop })));
+    const ready = (page, name) => page.waitForSelector(`[data-scene="${name}"][data-webgl="ready"][data-draw-calls]`, { timeout: 20000 }).then(() => true).catch(() => false);
+
+    // Full motion on a desktop.
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
+    await ctx.addInitScript(() => localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true })));
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    check("landing hero renders a WebGL scene", await ready(page, "sanctuary"));
+    const [hero] = await scenes(page);
+    check("hero scene is drawn by Three.js", !!hero && hero.renderer?.startsWith("three.js r") && (await page.evaluate(() => typeof window.__THREE__ === "string")), JSON.stringify(hero));
+    check("hero scene issues real draw calls", hero?.calls > 10 && hero?.tris > 5000, `${hero?.calls} calls, ${hero?.tris} triangles`);
+    check("hero canvas holds a WebGL context (not CSS)", await page.$eval('[data-scene="sanctuary"] canvas', (c) => !!(c.getContext("webgl2") || c.getContext("webgl"))));
+    check("hero animates when motion is allowed", hero?.loop === "always");
+    const png = await page.locator('[data-scene="sanctuary"] canvas').screenshot();
+    check("hero canvas shows a detailed image", png.length > 60_000, `${Math.round(png.length / 1024)} KB`);
+    writeFileSync(`${SHOTS}/webgl-hero.png`, await page.screenshot());
+    check("hero headline stays HTML outside the canvas", (await page.locator("h1#hero-title").textContent())?.includes("Faith Without Barriers") && (await page.locator("canvas h1, canvas a").count()) === 0);
+    check("hero scene is hidden from assistive technology", await page.$eval('[data-scene="sanctuary"]', (e) => e.getAttribute("aria-hidden") === "true"));
+    await page.mouse.move(1100, 420);
+    await page.mouse.move(1180, 500);
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await page.waitForTimeout(600);
+    await page.evaluate(() => window.scrollTo(0, 2000));
+    await page.waitForTimeout(600);
+    check("hero pauses rendering when scrolled away", (await page.getAttribute('[data-scene="sanctuary"]', "data-frameloop")) === "never");
+    await page.evaluate(() => window.scrollTo(0, 0));
+
+    // Lost WebGL context: the static artwork returns and nothing breaks.
+    await page.$eval('[data-scene="sanctuary"] canvas', (c) => (c.getContext("webgl2") || c.getContext("webgl")).getExtension("WEBGL_lose_context").loseContext());
+    await page.waitForTimeout(400);
+    check("lost WebGL context falls back to static artwork", (await page.getAttribute('[data-testid="hero-visual"]', "data-mode")) === "static" && (await page.getByTestId("hero-scene").isVisible()));
+
+    // Dashboard rings from real saved data.
+    await page.evaluate(() => localStorage.setItem("rifq.reading.v1", JSON.stringify({ bookmarks: [], progress: { 1: { a: 7, t: Date.now() }, 114: { a: 3, t: Date.now() } }, last: { s: 114, a: 3, t: Date.now() } })));
+    await page.goto(BASE + "/dashboard", { waitUntil: "networkidle" });
+    await page.getByTestId("journey-card").scrollIntoViewIfNeeded();
+    check("dashboard rings render in WebGL", await ready(page, "rings"));
+    check("rings list the real values in text", ((await page.getByTestId("journey-card").textContent()) ?? "").includes("10 of 6,236"));
+    writeFileSync(`${SHOTS}/webgl-dashboard.png`, await page.getByTestId("journey-card").screenshot());
+
+    await page.evaluate((loc) => localStorage.setItem("rifq.worship.v1", JSON.stringify({ location: loc })), located);
+    await page.goto(BASE + "/worship/qibla", { waitUntil: "networkidle" });
+    check("Qibla compass renders in WebGL", await ready(page, "compass"));
+    check("Qibla bearing stays in text", ((await page.getByTestId("qibla-bearing").textContent()) ?? "").includes("°"));
+    await page.goto(BASE + "/worship/tasbih", { waitUntil: "networkidle" });
+    check("tasbih beads render in WebGL", await ready(page, "beads"));
+    await page.getByTestId("tasbih-button").click();
+    await page.getByTestId("tasbih-button").click();
+    check("tasbih counts with the 3D beads shown", (await page.getByTestId("tasbih-count").textContent()) === "2");
+    await page.goto(BASE + "/quran/1", { waitUntil: "networkidle" });
+    check("reader header ornament renders in WebGL", await ready(page, "ornament"));
+    check("Quran text stays selectable HTML", (await page.locator("article [lang='ar']").first().evaluate((e) => getComputedStyle(e).userSelect !== "none" && e.textContent.length > 10)));
+    check("no console errors with WebGL scenes", errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
+  }
+  {
+    // Reduced motion: still frames on demand.
+    const { ctx, page, errors } = await newPage(browser, { lang: "en" });
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    const drawn = await page.waitForSelector('[data-scene="sanctuary"][data-draw-calls]', { timeout: 20000 }).then(() => true).catch(() => false);
+    check("reduced motion renders a still scene on demand", drawn && (await page.getAttribute('[data-scene="sanctuary"]', "data-frameloop")) === "demand");
+    check("no console errors with reduced motion", errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
+  }
+  {
+    // Phones get the lighter scene and no horizontal scroll.
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "no-preference" });
+    await ctx.addInitScript(() => localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true })));
+    const page = await ctx.newPage();
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    await page.waitForSelector('[data-scene="sanctuary"][data-draw-calls]', { timeout: 20000 }).catch(() => {});
+    const s = await page.$eval('[data-scene="sanctuary"]', (e) => ({ tier: e.dataset.tier, tris: Number(e.dataset.triangles) })).catch(() => null);
+    check("phones get the lighter scene", s?.tier === "low", JSON.stringify(s));
+    await noOverflow(page, "390px WebGL landing");
+    await page.getByTestId("hero-visual").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    writeFileSync(`${SHOTS}/webgl-mobile.png`, await page.screenshot());
+    await page.goto(BASE + "/worship/tasbih", { waitUntil: "networkidle" });
+    await noOverflow(page, "390px WebGL tasbih");
+    await ctx.close();
+  }
+  {
+    // No WebGL at all: every feature still works with the static artwork.
+    const { ctx, page, errors } = await newPage(browser, { lang: "en" });
+    await ctx.addInitScript(() => {
+      const orig = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+        return /webgl/.test(type) ? null : orig.call(this, type, ...rest);
+      };
+    });
+    await ctx.addInitScript((loc) => localStorage.setItem("rifq.worship.v1", JSON.stringify({ location: loc })), located);
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    check("without WebGL the hero shows static artwork", (await page.locator("[data-scene]").count()) === 0 && (await page.getByTestId("hero-scene").isVisible()));
+    check("without WebGL Three.js is not even downloaded", !(await page.evaluate(() => typeof window.__THREE__ === "string")));
+    await page.goto(BASE + "/worship/tasbih", { waitUntil: "networkidle" });
+    await page.getByTestId("tasbih-button").click();
+    check("without WebGL tasbih still counts", (await page.getByTestId("tasbih-count").textContent()) === "1");
+    await page.goto(BASE + "/worship/qibla", { waitUntil: "networkidle" });
+    check("without WebGL the Qibla dial is the SVG", await page.locator('[data-testid="qibla-dial"] svg').isVisible());
+    await page.goto(BASE + "/dashboard", { waitUntil: "networkidle" });
+    check("without WebGL rings fall back to SVG", await page.getByTestId("rings-flat").isVisible());
+    check("no console errors without WebGL", errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
+  }
+  {
+    // The 3D setting turns decorative scenes off; Simple mode and high contrast do too.
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+    await ctx.addInitScript(() => localStorage.getItem("rifq.prefs.v1") || localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true })));
+    const page = await ctx.newPage();
+    await page.goto(BASE + "/accessibility", { waitUntil: "networkidle" });
+    const sw = page.getByRole("switch", { name: /3D scenes/ });
+    check("Accessibility Center has a 3D scenes switch", (await sw.count()) === 1 && (await sw.getAttribute("aria-checked")) === "true");
+    await sw.click();
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    await page.waitForTimeout(500);
+    check("turning 3D off removes the WebGL scene", (await page.locator("[data-scene]").count()) === 0 && (await page.getByTestId("hero-scene").isVisible()));
+    await ctx.close();
+    for (const [label, prefs] of [["Simple mode", { mode: "simple", simplified: true }], ["high contrast", { contrast: "high" }]]) {
+      const n = await newPage(browser, prefs);
+      await n.page.goto(BASE + "/", { waitUntil: "networkidle" });
+      await n.page.waitForTimeout(500);
+      check(`${label} shows no WebGL scene`, (await n.page.locator("[data-scene]").count()) === 0);
+      await n.ctx.close();
+    }
+  }
+
+  // 14. API input validation and safe errors.
   {
     const bad = await fetch(BASE + "/api/companion", { method: "POST", body: "{" , headers: { "content-type": "application/json" } });
     check("API rejects malformed JSON with 400", bad.status === 400);

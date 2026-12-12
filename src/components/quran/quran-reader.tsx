@@ -1,5 +1,6 @@
 "use client";
 
+import { HeaderOrnaments } from "@/components/three/header-ornaments";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -170,13 +171,19 @@ export function QuranReader({
   return (
     <div className={`mx-auto max-w-4xl px-4 pt-10 sm:px-6 ${prefs.captions ? "pb-72" : "pb-44"}`}>
       {/* Surah header */}
-      <header className="girih overflow-hidden rounded-[2rem] border border-line bg-card px-6 py-8 text-center shadow-soft sm:px-10">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-accent-ink">
+      <header data-theme="dark" className="hero-stage-bg relative isolate overflow-hidden rounded-[2rem] px-6 py-10 text-center text-fg shadow-[var(--shadow-lift)] sm:px-10">
+        <div className="girih absolute inset-0 -z-10 opacity-70" aria-hidden="true" />
+        <HeaderOrnaments />
+        <svg className="decorative pointer-events-none absolute inset-x-0 top-0 mx-auto h-full w-full max-w-xl opacity-40" viewBox="0 0 400 300" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
+          <path d="M40 300V130C40 70 110 24 200 8c90 16 160 62 160 122v170" fill="none" stroke="#d6b46a" strokeWidth="1" />
+          <path d="M60 300V136C60 84 122 44 200 30c78 14 140 54 140 106v164" fill="none" stroke="#d6b46a" strokeOpacity="0.5" strokeWidth="0.6" />
+        </svg>
+        <p className="eyebrow relative">
           {t.common.surah} {formatNumber(surah.id, lang)} · {surah.type === "meccan" ? t.library.meccan : t.library.medinan} ·{" "}
           {fmt(t.library.verses, { n: formatNumber(total, lang) })}
         </p>
         <h1 className="mt-3">
-          <span lang="ar" dir="rtl" className="block font-quran text-5xl leading-snug text-fg">
+          <span lang="ar" dir="rtl" className="block font-quran text-6xl leading-[1.6] text-accent">
             {surah.nameAr}
           </span>
           {!showArabicOnly && (
@@ -204,7 +211,7 @@ export function QuranReader({
             aria-valuetext={fmt(t.reader.progress, { pct: progressPct })}
             className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2"
           >
-            <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${progressPct}%` }} />
+            <div className="h-full rounded-full bg-gradient-to-r from-[var(--gold-muted)] to-accent transition-[width]" style={{ width: `${progressPct}%` }} />
           </div>
         </div>
       </header>
@@ -282,7 +289,7 @@ export function QuranReader({
       {/* Surah navigation */}
       <nav aria-label={t.common.surah} className="mt-10 grid gap-3 sm:grid-cols-2">
         {prev ? (
-          <Link href={`/quran/${prev.id}`} className="flex min-h-target items-center gap-3 rounded-2xl border border-line bg-card p-4 hover:border-brand">
+          <Link href={`/quran/${prev.id}`} className="flex min-h-target items-center gap-3 rounded-2xl glass p-4 hover:border-brand">
             <IconArrow className="rotate-180 text-brand rtl:rotate-0" />
             <span>
               <span className="block text-sm text-muted">{t.reader.prevSurah}</span>
@@ -293,7 +300,7 @@ export function QuranReader({
           <span />
         )}
         {next && (
-          <Link href={`/quran/${next.id}`} className="flex min-h-target items-center justify-end gap-3 rounded-2xl border border-line bg-card p-4 text-end hover:border-brand">
+          <Link href={`/quran/${next.id}`} className="flex min-h-target items-center justify-end gap-3 rounded-2xl glass p-4 text-end hover:border-brand">
             <span>
               <span className="block text-sm text-muted">{t.reader.nextSurah}</span>
               <span className="font-semibold">{lang === "ar" ? next.nameAr : next.nameTr}</span>
