@@ -1,3 +1,5 @@
+import { gardenAm } from "./ext/garden";
+import { studyAm } from "./ext/study";
 import { scenesAm } from "./ext/scenes";
 import { homeAm } from "./ext/home";
 import { communityAm } from "./ext/community";
@@ -363,6 +365,8 @@ const am: Dictionary = {
   },
   worship: worshipAm,
   offline: offlineAm,
+  study: studyAm,
+  garden: gardenAm,
   learn: learnAm,
   community: communityAm,
   home: homeAm,

@@ -11,6 +11,7 @@ import { fmt, formatNumber } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
 import { usePrefs } from "@/lib/prefs/store";
 import { isBookmarked, recordProgress, toggleBookmark, useReading } from "@/lib/quran/reading-store";
+import { recordActivity } from "@/lib/garden/store";
 import type { Surah, SurahMeta } from "@/lib/quran/types";
 import { AyahCard } from "./ayah-card";
 import { AudioDock } from "./audio-dock";
@@ -18,6 +19,8 @@ import { ReaderToolbar } from "./reader-toolbar";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { useRecitation } from "./use-recitation";
 import { VoiceControl } from "./voice-control";
+
+const READ_DWELL_MS = 5000;
 
 export function QuranReader({
   surah,
@@ -56,12 +59,22 @@ export function QuranReader({
       else if (e.type === "paused") announce(t.reader.paused);
       else if (e.type === "ended") announce(t.reader.endOfSurah);
       else if (e.type === "error") announce(t.reader.audioError, { force: true });
+      else if (e.type === "verseEnded") recordActivity("listen", `${surah.id}:${e.index + 1}`);
     },
   });
 
   // Remember reading position.
   useEffect(() => {
     recordProgress(surah.id, index + 1);
+  }, [surah.id, index]);
+
+  // RIFQ Garden: a verse counts as read after it has been the current verse for a few seconds
+  // on a visible page, so skipping quickly through verses never counts.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      if (document.visibilityState === "visible") recordActivity("quran", `${surah.id}:${index + 1}`);
+    }, READ_DWELL_MS);
+    return () => window.clearTimeout(id);
   }, [surah.id, index]);
 
   /** Bring a verse into view; move keyboard/screen-reader focus only on explicit navigation. */
