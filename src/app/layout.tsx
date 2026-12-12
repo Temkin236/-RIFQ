@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { PREFS_SCRIPT } from "@/lib/prefs/script";
 import { SyncEngine } from "@/lib/sync/engine";
+import { GardenCelebration } from "@/components/garden/celebration";
 import { OfflineBanner } from "@/components/offline/offline-banner";
 import { ServiceWorkerRegister } from "@/components/offline/sw-register";
 import "./globals.css";
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
           {children}
         </main>
+        <GardenCelebration />
         <SiteFooter />
         <Announcer />
         <ServiceWorkerRegister />

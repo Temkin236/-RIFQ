@@ -1,3 +1,5 @@
+import { gardenAr } from "./ext/garden";
+import { studyAr } from "./ext/study";
 import { scenesAr } from "./ext/scenes";
 import { homeAr } from "./ext/home";
 import { communityAr } from "./ext/community";
@@ -123,7 +125,7 @@ const ar: Dictionary = {
     title: "القرآن الكريم",
     subtitle: "114 سورة. نص عربي موثّق مع ترجمتين إنجليزية وأمهرية.",
     filterLabel: "ابحث عن سورة",
-    filterPlaceholder: "الاسم أو الرقم، مثل: الكهف أو 18",
+    filterPlaceholder: "الاسم أو الرقم أو الآية، مثل: الكهف أو 18 أو 2:255",
     bySurah: "السور",
     byJuz: "الأجزاء",
     verses: "{n} آية",
@@ -135,6 +137,9 @@ const ar: Dictionary = {
     juzTitle: "الجزء {n}",
     juzRange: "{from} – {to}",
     resultsCount: "تُعرض {n} سورة",
+    browseBy: "طريقة التصفح",
+    goToVerse: "الانتقال إلى الآية",
+    versesFound: "تم العثور على {n} آيات.",
   },
   reader: {
     recitationControls: "أدوات التحكم في التلاوة",
@@ -360,6 +365,8 @@ const ar: Dictionary = {
   },
   worship: worshipAr,
   offline: offlineAr,
+  study: studyAr,
+  garden: gardenAr,
   learn: learnAr,
   community: communityAr,
   home: homeAr,

@@ -59,6 +59,10 @@ export interface RifqCanvasProps {
 export default function RifqCanvas({ tier, reduced, onReady, onFail, children, className, camera, transparent = false, shadows = false, interactive = false, deps = [], name }: RifqCanvasProps) {
   const host = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
+  // Set when even the lowest pixel ratio cannot hold a smooth frame rate: the scene then holds
+  // still and redraws only on change, like reduced motion, instead of stuttering and draining battery.
+  const [slow, setSlow] = useState(false);
+  const loop = !visible ? "never" : reduced || slow ? "demand" : "always";
 
   useEffect(() => {
     const el = host.current;
@@ -95,10 +99,10 @@ export default function RifqCanvas({ tier, reduced, onReady, onFail, children, c
   };
 
   return (
-    <div ref={host} className={className} aria-hidden="true" data-scene={name} data-tier={tier} data-frameloop={!visible ? "never" : reduced ? "demand" : "always"}>
+    <div ref={host} className={className} aria-hidden="true" data-scene={name} data-tier={tier} data-frameloop={loop} data-slow={slow || undefined}>
       <SceneBoundary onError={onFail}>
         <Canvas
-          frameloop={!visible ? "never" : reduced ? "demand" : "always"}
+          frameloop={loop}
           dpr={tier === "high" ? [1, 1.75] : [1, 1.25]}
           shadows={shadows && tier === "high"}
           camera={{ fov: camera?.fov ?? 40, position: camera?.position ?? [0, 0, 6], near: 0.1, far: 80 }}
@@ -108,7 +112,7 @@ export default function RifqCanvas({ tier, reduced, onReady, onFail, children, c
         >
           <Invalidator deps={[reduced, ...deps]} />
           <Stats />
-          <AdaptiveQuality />
+          <AdaptiveQuality onSlow={() => setSlow(true)} />
           {children}
         </Canvas>
       </SceneBoundary>
@@ -142,12 +146,13 @@ function Stats() {
 }
 
 /**
- * Lowers the pixel ratio step by step when frames run slow (below ~40 fps on average),
- * so weaker devices keep a smooth scene instead of a sharp but stuttering one.
+ * Lowers the pixel ratio step by step when frames run slow (below ~40 fps on average), so
+ * weaker devices keep a smooth scene instead of a sharp but stuttering one. If frames are still
+ * slow at the lowest ratio, it asks the canvas to hold a still image instead.
  */
-function AdaptiveQuality() {
+function AdaptiveQuality({ onSlow }: { onSlow: () => void }) {
   const setDpr = useThree((s) => s.setDpr);
-  const acc = useRef({ t: 0, n: 0, dpr: 0 });
+  const acc = useRef({ t: 0, n: 0, dpr: 0, strikes: 0 });
   useFrame((state, dt) => {
     const a = acc.current;
     if (!a.dpr) a.dpr = state.viewport.dpr;
@@ -155,7 +160,7 @@ function AdaptiveQuality() {
     if (dt > 0.25) return;
     a.t += dt;
     a.n += 1;
-    if (a.n < 90) return;
+    if (a.t < 2) return; // judge in two-second windows
     const fps = a.n / a.t;
     a.t = 0;
     a.n = 0;
@@ -164,6 +169,11 @@ function AdaptiveQuality() {
       setDpr(a.dpr);
       const host = state.gl.domElement.closest<HTMLElement>("[data-scene]");
       if (host) host.dataset.dpr = String(a.dpr);
+    } else if (fps < 24 && a.dpr <= 1) {
+      // Two slow windows in a row at the lowest resolution: stop animating.
+      if (++a.strikes >= 2) onSlow();
+    } else {
+      a.strikes = 0;
     }
   });
   return null;

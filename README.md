@@ -20,6 +20,8 @@ RIFQ is an adaptive, multilingual Islamic companion. Its core idea, **RIFQ Adapt
 | Offline: service worker, installable web app, "save all 114 surahs" for offline reading, offline banner and page, sync resumes on reconnect | ✅ (tested offline in Chrome) |
 | RIFQ Learn: Arabic letters with quizzes, vowel marks, reading practice on 6 short surahs, tajweed foundations, progress tracking | ✅ |
 | Community: events, announcements, volunteer and support posts with accessibility details, submissions held for review, reports, moderator review page (migration `0002`) | ✅ (needs a real Supabase project; no sample posts are shown) |
+| Tafsir and hadith for each verse from the Quran Foundation Content API (tafsir choice, source and author shown, hadith with collection, number and grade; loading, empty, failure and retry states) | ✅ (needs `QF_CLIENT_ID` / `QF_CLIENT_SECRET`; tested against a local mock of the documented API, not yet against the live API) |
+| RIFQ Garden: private growth record with streaks (local time zone, pausable, never punishing), personal goals, milestones and six collectibles, an illustrated garden with a text alternative, month calendar, notes kept on the device, record correction, privacy switches, dashboard preview. Rules in [docs/GARDEN.md](docs/GARDEN.md) | ✅ (account sync tested against a mocked Supabase; the database functions are tested on PostgreSQL 16) |
 | Visual identity: emerald and gold tokens, glass depth components, mobile tab bar | ✅ |
 | Real-time 3D (Three.js + React Three Fiber): landing sanctuary, dashboard journey rings from saved data, 3D Qibla compass, tasbih bead ring, reader header ornaments. Lazy-loaded per scene, paused off screen, still frames under reduced motion, lighter phone scenes, adaptive pixel ratio, context-loss and error fallback to the static artwork, "3D scenes" switch in the Accessibility Center (also off in Simple mode and high contrast) | ✅ |
 
@@ -67,29 +69,33 @@ BASE_URL=http://localhost:3100 CHROME_PATH=/path/to/chrome npm run test:e2e
 Import the repo and set environment variables in Project → Settings → Environment Variables:
 
 - `ANTHROPIC_API_KEY` (server only) for AI explanations.
-- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for sign-in, sync and the community. Run `supabase/migrations/0001_init.sql` then `0002_community_moderation.sql` in the Supabase SQL editor, enable email sign-in, add your site URL to the auth redirect list, and add moderators with `insert into public.moderators (user_id) values ('<auth user id>');`.
+- `QF_CLIENT_ID` and `QF_CLIENT_SECRET` (server only) for tafsir and hadith. Create a Backend/server app in the [Quran Foundation Developer Console](https://dev-console.quran.foundation/projects/new). Optional: `QF_ENV=prelive` (surahs 1 and 2 only) and `QF_SCOPE_MODE=legacy` for older credentials. See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for sign-in, sync and the community. Run `supabase/migrations/0001_init.sql`, `0002_community_moderation.sql` and `0003_garden.sql` in the Supabase SQL editor, enable email sign-in, add your site URL to the auth redirect list, and add moderators with `insert into public.moderators (user_id) values ('<auth user id>');`.
 
 The service worker (`public/sw.js`) is registered only in production builds.
 
 ## Tests (current results)
 
 - TypeScript strict, ESLint (Next + React Compiler rules): clean.
-- Unit tests (Vitest): 48/48, including prayer times cross-checked against an independent NOAA solar calculation for four cities, high-latitude behaviour, Qibla bearings against published values, adhkar references, learning and community validation.
-- Browser tests (`tests/e2e/a11y-flows.mjs`, Chrome + axe-core, WCAG 2.0/2.1/2.2 A+AA rules): 184/184 on the default build (the mocked-Supabase build last ran 152/152, before the 3D checks were added). Covers axe on 19 pages × 4 presentations (light, dark, Arabic RTL high-contrast, Amharic Simple mode), no horizontal scroll at 390 px, keyboard reader flow, recitation, prayer times and Hanafi Asr, Qibla text and no-sensor fallback, tasbih by keyboard with persistence, adhkar counting, letter quiz, learning progress, Simple and Listen mode behaviour, and offline use (all 114 surahs saved, saved surah and tasbih offline, offline page, companion notice). The 3D checks confirm each scene is drawn by Three.js in a real WebGL context (renderer revision, draw calls, triangle counts, non-blank canvas), that it pauses off screen, renders on demand under reduced motion, uses the light tier on phones, recovers from a lost WebGL context, and that every page still works with WebGL blocked or the 3D switch off.
+- Unit tests (Vitest): 84/84, including prayer times cross-checked against an independent NOAA solar calculation for four cities, high-latitude behaviour, Qibla bearings against published values, adhkar references, learning and community validation.
+- Browser tests (`tests/e2e/a11y-flows.mjs`, Chrome + axe-core, WCAG 2.0/2.1/2.2 A+AA rules): 240/240 on the default build and 242/242 on a build with a mocked Supabase project (the Quran Foundation checks add 12 more when run against the local mock). Database tests: `tests/sql/run.sh`, 28/28 on PostgreSQL 16. Covers axe on 19 pages × 4 presentations (light, dark, Arabic RTL high-contrast, Amharic Simple mode), no horizontal scroll at 390 px, keyboard reader flow, recitation, prayer times and Hanafi Asr, Qibla text and no-sensor fallback, tasbih by keyboard with persistence, adhkar counting, letter quiz, learning progress, Simple and Listen mode behaviour, and offline use (all 114 surahs saved, saved surah and tasbih offline, offline page, companion notice). The 3D checks confirm each scene is drawn by Three.js in a real WebGL context (renderer revision, draw calls, triangle counts, non-blank canvas), that it pauses off screen, renders on demand under reduced motion, uses the light tier on phones, recovers from a lost WebGL context, and that every page still works with WebGL blocked or the 3D switch off.
 
 Automated checks don't prove WCAG conformance. Not yet done: testing with NVDA/JAWS/VoiceOver/TalkBack and with disabled users.
+- Demo journeys covered end to end: a blind user (keyboard only, Listen mode, passage search, recitation with announcements, companion with verse references), a deaf user (Visual Learning mode, captions, letter articulation, reading without audio) and a general user (dashboard, prayer, Qibla, reading progress).
 
 ## Known limitations
 
 - Amharic and Arabic interface text was drafted by the team and needs native-speaker review (the Quran translations themselves are published works).
 - Recitation audio and AI answers need a network connection; audio is not cached offline.
-- 3D was tested in headless Chrome with software WebGL (SwiftShader). It still needs checking on real phones, older GPUs and Safari for frame rate and battery use.
+- 3D was tested in headless Chrome with software WebGL (SwiftShader), where it gets the light scene and, being too slow to animate, a still image. It still needs checking on real phones, GPUs and Safari for frame rate and battery use.
 - The live Qibla compass depends on the phone's sensors and browser; it was tested only for the no-sensor path. The bearing text always works.
 - Hadith adhkar meanings, tajweed summaries and the Amharic and Arabic interface text need review by qualified people. Amharic lesson explanations for vowel marks and tajweed fall back to English.
 - Un-completing a lesson on one device doesn't remove it from the account (sync merges completed lessons by union).
-- Search is lexical (BM25 with light Arabic stemming and Amharic skeleton matching), not semantic; no tafsir or hadith corpus is bundled yet.
+- Search is lexical (BM25 with light Arabic stemming and Amharic skeleton matching), not semantic. Tafsir and hadith come from the Quran Foundation API when it is configured; nothing is bundled, and the AI Companion does not yet draw on them.
+- The Quran Foundation integration was built from the official docs and SDK and tested against a local mock; it has not been run against the live API because this build environment can't reach it. Tafsir is offered in English and Arabic as the API lists them; Amharic readers see English tafsir with a note. Hadith are requested in English, the only language the docs show.
 - Voice commands depend on the browser (Chrome, Edge, Safari); Amharic voice commands are not supported, and text-to-speech for Amharic depends on the device having an Amharic voice.
 - Rate limiting is per server instance.
+- RIFQ Garden: reading counts after 5 seconds on a verse, which can't prove attention; acts of kindness are self-reported. Offline activity older than 14 days stays on the device and isn't added to the account. A goal deleted on one device while offline can come back from the account on the next sync.
 - Translation licences: Tanzil translations are for non-commercial use with attribution; check terms before commercial use.
 
 ## Project structure

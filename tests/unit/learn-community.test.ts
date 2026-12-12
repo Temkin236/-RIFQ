@@ -69,3 +69,15 @@ describe("community submissions", () => {
     expect(isCurrent({ kind: "announcement", starts_at: "2026-12-25T00:00:00Z", ends_at: null }, now)).toBe(true);
   });
 });
+
+describe("letter articulation and passage search data", () => {
+  it("gives every one of the 28 letters a place of articulation", async () => {
+    const { LETTERS, PLACE_OF, PLACES } = await import("@/lib/learn/curriculum");
+    for (const l of LETTERS) expect(PLACES).toContain(PLACE_OF[l.ch]);
+  });
+  it("points well-known passage names at real verses", async () => {
+    const { PASSAGES } = await import("@/lib/quran/passages");
+    const { isValidRef } = await import("@/lib/quran/meta");
+    for (const p of PASSAGES) expect(isValidRef(p.s, p.a)).toBe(true);
+  });
+});
