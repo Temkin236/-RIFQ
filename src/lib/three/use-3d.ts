@@ -10,6 +10,7 @@ import { usePrefs } from "@/lib/prefs/store";
 export type Tier = "high" | "low";
 
 let webgl: boolean | null = null;
+let software = false;
 /** One-off probe for a working WebGL context. Cached for the page's lifetime. */
 export function hasWebGL(): boolean {
   if (webgl !== null) return webgl;
@@ -17,6 +18,10 @@ export function hasWebGL(): boolean {
     const c = document.createElement("canvas");
     const gl = (c.getContext("webgl2") ?? c.getContext("webgl")) as WebGLRenderingContext | null;
     webgl = !!gl && !gl.isContextLost();
+    // Software renderers (no GPU, or a blocklisted one) draw on the CPU: give them the light scene.
+    const info = gl?.getExtension("WEBGL_debug_renderer_info");
+    const name = info && gl ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+    software = /swiftshader|llvmpipe|software|basic render/i.test(name);
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
   } catch {
     webgl = false;
@@ -29,7 +34,7 @@ export function detectTier(): Tier {
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
   const weak = (nav.hardwareConcurrency ?? 8) < 4 || (nav.deviceMemory ?? 8) < 4 || nav.connection?.saveData === true;
   const small = matchMedia("(max-width: 767px)").matches || !matchMedia("(pointer: fine)").matches;
-  return weak || small ? "low" : "high";
+  return weak || small || (hasWebGL() && software) ? "low" : "high";
 }
 
 function subscribeEnv(cb: () => void) {
