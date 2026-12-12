@@ -20,7 +20,8 @@ RIFQ is an adaptive, multilingual Islamic companion. Its core idea, **RIFQ Adapt
 | Offline: service worker, installable web app, "save all 114 surahs" for offline reading, offline banner and page, sync resumes on reconnect | ✅ (tested offline in Chrome) |
 | RIFQ Learn: Arabic letters with quizzes, vowel marks, reading practice on 6 short surahs, tajweed foundations, progress tracking | ✅ |
 | Community: events, announcements, volunteer and support posts with accessibility details, submissions held for review, reports, moderator review page (migration `0002`) | ✅ (needs a real Supabase project; no sample posts are shown) |
-| Visual identity: emerald and gold tokens, glass depth components, CSS 3D landing scene, mobile tab bar | ✅ |
+| Visual identity: emerald and gold tokens, glass depth components, mobile tab bar | ✅ |
+| Real-time 3D (Three.js + React Three Fiber): landing sanctuary, dashboard journey rings from saved data, 3D Qibla compass, tasbih bead ring, reader header ornaments. Lazy-loaded per scene, paused off screen, still frames under reduced motion, lighter phone scenes, adaptive pixel ratio, context-loss and error fallback to the static artwork, "3D scenes" switch in the Accessibility Center (also off in Simple mode and high contrast) | ✅ |
 
 ## Trust and safety design
 
@@ -74,7 +75,7 @@ The service worker (`public/sw.js`) is registered only in production builds.
 
 - TypeScript strict, ESLint (Next + React Compiler rules): clean.
 - Unit tests (Vitest): 48/48, including prayer times cross-checked against an independent NOAA solar calculation for four cities, high-latitude behaviour, Qibla bearings against published values, adhkar references, learning and community validation.
-- Browser tests (`tests/e2e/a11y-flows.mjs`, Chrome + axe-core, WCAG 2.0/2.1/2.2 A+AA rules): 150/150 on the default build and 152/152 on a build with a mocked Supabase project. Covers axe on 19 pages × 4 presentations (light, dark, Arabic RTL high-contrast, Amharic Simple mode), no horizontal scroll at 390 px, keyboard reader flow, recitation, prayer times and Hanafi Asr, Qibla text and no-sensor fallback, tasbih by keyboard with persistence, adhkar counting, letter quiz, learning progress, Simple and Listen mode behaviour, and offline use (all 114 surahs saved, saved surah and tasbih offline, offline page, companion notice).
+- Browser tests (`tests/e2e/a11y-flows.mjs`, Chrome + axe-core, WCAG 2.0/2.1/2.2 A+AA rules): 184/184 on the default build (the mocked-Supabase build last ran 152/152, before the 3D checks were added). Covers axe on 19 pages × 4 presentations (light, dark, Arabic RTL high-contrast, Amharic Simple mode), no horizontal scroll at 390 px, keyboard reader flow, recitation, prayer times and Hanafi Asr, Qibla text and no-sensor fallback, tasbih by keyboard with persistence, adhkar counting, letter quiz, learning progress, Simple and Listen mode behaviour, and offline use (all 114 surahs saved, saved surah and tasbih offline, offline page, companion notice). The 3D checks confirm each scene is drawn by Three.js in a real WebGL context (renderer revision, draw calls, triangle counts, non-blank canvas), that it pauses off screen, renders on demand under reduced motion, uses the light tier on phones, recovers from a lost WebGL context, and that every page still works with WebGL blocked or the 3D switch off.
 
 Automated checks don't prove WCAG conformance. Not yet done: testing with NVDA/JAWS/VoiceOver/TalkBack and with disabled users.
 
@@ -82,7 +83,7 @@ Automated checks don't prove WCAG conformance. Not yet done: testing with NVDA/J
 
 - Amharic and Arabic interface text was drafted by the team and needs native-speaker review (the Quran translations themselves are published works).
 - Recitation audio and AI answers need a network connection; audio is not cached offline.
-- The landing scene uses CSS 3D and SVG rather than WebGL (lighter, no new dependency); there is no WebGL path to fall back from.
+- 3D was tested in headless Chrome with software WebGL (SwiftShader). It still needs checking on real phones, older GPUs and Safari for frame rate and battery use.
 - The live Qibla compass depends on the phone's sensors and browser; it was tested only for the no-sensor path. The bearing text always works.
 - Hadith adhkar meanings, tajweed summaries and the Amharic and Arabic interface text need review by qualified people. Amharic lesson explanations for vowel marks and tajweed fall back to English.
 - Un-completing a lesson on one device doesn't remove it from the account (sync merges completed lessons by union).

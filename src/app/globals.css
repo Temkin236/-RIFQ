@@ -482,3 +482,18 @@ dialog.rifq-dialog::backdrop {
     linear-gradient(180deg, #071d19, #0a2a24);
 }
 [data-contrast="high"] .hero-stage-bg { background: #000; }
+
+/* WebGL hero: a scrim from the headline side keeps text contrast over the scene. */
+.hero-scrim {
+  background:
+    linear-gradient(90deg, rgb(7 29 25 / 0.92) 0%, rgb(7 29 25 / 0.7) 32%, rgb(7 29 25 / 0) 62%);
+}
+[dir="rtl"] .hero-scrim {
+  background:
+    linear-gradient(270deg, rgb(7 29 25 / 0.92) 0%, rgb(7 29 25 / 0.7) 32%, rgb(7 29 25 / 0) 62%);
+}
+#hero:has([data-mode="webgl"]) > .girih { display: none; }
+/* The WebGL hero fades out at its lower edge instead of ending in a hard line. */
+@media (min-width: 64rem) {
+  [data-scene="sanctuary"], .hero-scrim { mask-image: linear-gradient(180deg, #000 70%, transparent 100%); }
+}

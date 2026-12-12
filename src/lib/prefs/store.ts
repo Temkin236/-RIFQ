@@ -76,6 +76,7 @@ export function applyPrefsToDocument(p: Prefs) {
   el.dataset.spacing = p.spacing;
   el.dataset.targets = p.largeTargets ? "large" : "normal";
   el.dataset.simplified = String(p.simplified);
+  el.dataset.effects3d = String(p.effects3d);
   el.dataset.mode = p.mode;
   el.style.setProperty("--font-scale", String(p.textScale));
   el.style.setProperty("--arabic-scale", String(p.arabicScale));

@@ -27,7 +27,7 @@ import { useI18n } from "@/lib/i18n/use-i18n";
 import { setPrefs, usePrefs } from "@/lib/prefs/store";
 import { applyMode, MODES, type AdaptiveMode } from "@/lib/prefs/types";
 import type { Ayah } from "@/lib/quran/types";
-import { HeroScene } from "./hero-scene";
+import { HeroVisual } from "./hero-visual";
 
 function SectionHead({ id, eyebrow, title, body, center = false }: { id: string; eyebrow: string; title: string; body?: string; center?: boolean }) {
   return (
@@ -72,7 +72,7 @@ export function LandingView({ verses, surahId, surahNameAr, surahNameTr }: { ver
   return (
     <>
       {/* 1. Hero */}
-      <section aria-labelledby="hero-title" data-theme="dark" className="hero-stage-bg relative isolate overflow-hidden text-fg">
+      <section id="hero" aria-labelledby="hero-title" data-theme="dark" className="hero-stage-bg relative isolate overflow-hidden text-fg">
         <div className="girih absolute inset-0 -z-10 opacity-60" aria-hidden="true" />
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-14 sm:px-6 md:pt-20 lg:grid-cols-[1.05fr_1fr] lg:pb-24">
           <div className="relative z-10">
@@ -99,7 +99,7 @@ export function LandingView({ verses, surahId, surahNameAr, surahNameTr }: { ver
               {t.common.tagline} {t.common.secondaryTagline}
             </p>
           </div>
-          <HeroScene label={H.sceneLabel} />
+          <HeroVisual label={H.sceneLabel} sectionId="hero" />
         </div>
 
         {/* Accessibility introduction: real mode switches */}

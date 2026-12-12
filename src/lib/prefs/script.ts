@@ -17,6 +17,7 @@ e.dataset.motion=p.motion==="reduce"||p.motion==="full"?p.motion:"system";
 e.dataset.spacing=p.spacing==="relaxed"||p.spacing==="loose"?p.spacing:"normal";
 e.dataset.targets=p.largeTargets?"large":"normal";
 e.dataset.simplified=p.simplified?"true":"false";
+e.dataset.effects3d=p.effects3d===false?"false":"true";
 e.dataset.mode=typeof p.mode==="string"?p.mode:"read";
 if(typeof p.textScale==="number")e.style.setProperty("--font-scale",String(Math.min(1.6,Math.max(0.9,p.textScale))));
 if(typeof p.arabicScale==="number")e.style.setProperty("--arabic-scale",String(Math.min(2,Math.max(0.8,p.arabicScale))));
