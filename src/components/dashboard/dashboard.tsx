@@ -1,5 +1,6 @@
 "use client";
 
+import { GardenCard } from "@/components/garden/garden-card";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { ModeIcon } from "@/components/a11y/mode-icon";
@@ -93,6 +94,8 @@ export function Dashboard({ daily, duaVerses }: { daily: DailyVerse[]; duaVerses
         </section>
 
         {!simple && <JourneyCard />}
+
+        {!simple && <GardenCard />}
 
         {/* Experience */}
         {!simple && (

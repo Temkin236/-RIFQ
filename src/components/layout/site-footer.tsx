@@ -11,6 +11,7 @@ export function SiteFooter() {
     { href: "/companion", label: t.nav.companion },
     { href: "/worship", label: t.nav.worship },
     { href: "/learn", label: t.nav.learn },
+    { href: "/garden", label: t.garden.nav },
     { href: "/community", label: t.nav.community },
     { href: "/accessibility", label: t.nav.accessibility },
   ];

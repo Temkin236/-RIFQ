@@ -59,7 +59,7 @@ export function Companion() {
     requestAnimationFrame(() => endRef.current?.scrollIntoView({ block: "end", behavior: prefs.motion === "reduce" ? "auto" : "smooth" }));
 
   const ask = useCallback(
-    async (questionRaw: string) => {
+    async (questionRaw: string, baseOverride?: Conversation) => {
       const question = questionRaw.trim();
       if (!question || busy) return;
       if (question.length > 2000) {
@@ -67,7 +67,7 @@ export function Companion() {
         return;
       }
       stopSpeaking();
-      const base: Conversation = conv ?? {
+      const base: Conversation = baseOverride ?? conv ?? {
         id: newId(),
         title: question.slice(0, 80),
         createdAt: Date.now(),
@@ -167,6 +167,15 @@ export function Companion() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [busy, conv, answerLang, simple, focusRef, t, prefs.readAloudAnswers],
   );
+
+  /** Ask the last question again after an error, replacing the failed turn. */
+  const retry = () => {
+    if (!conv || busy) return;
+    const msgs = conv.messages;
+    const lastUser = msgs[msgs.length - 2];
+    if (!lastUser || lastUser.role !== "user") return;
+    void ask(lastUser.content, { ...conv, messages: msgs.slice(0, -2) });
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -327,6 +336,7 @@ export function Companion() {
               streaming={busy && i === messages.length - 1}
               speaking={speakingIdx === i}
               onReadAloud={() => readAloud(i, m.content)}
+              onRetry={i === messages.length - 1 && !busy && (m.notice === "error" || m.notice === "rate_limited") ? retry : undefined}
             />
           ))}
           <div ref={endRef} />

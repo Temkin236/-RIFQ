@@ -52,6 +52,7 @@ export function AudioDock({
         {prefs.captions && playing && (
           <div
             aria-hidden="true"
+            data-testid="caption"
             className="mb-2 rounded-3xl border-2 border-brand bg-card p-4 text-center shadow-soft"
           >
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent-ink">

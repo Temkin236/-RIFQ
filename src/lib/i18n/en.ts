@@ -1,3 +1,5 @@
+import { gardenEn } from "./ext/garden";
+import { studyEn } from "./ext/study";
 import { scenesEn } from "./ext/scenes";
 import { homeEn } from "./ext/home";
 import { communityEn } from "./ext/community";
@@ -125,7 +127,7 @@ const en = {
     title: "The Holy Quran",
     subtitle: "114 surahs. Verified Arabic text with English and Amharic translations.",
     filterLabel: "Find a surah",
-    filterPlaceholder: "Name or number, e.g. Al-Kahf or 18",
+    filterPlaceholder: "Name, number or verse, e.g. Al-Kahf, 18 or 2:255",
     bySurah: "Surahs",
     byJuz: "Juz",
     verses: "{n} verses",
@@ -137,6 +139,9 @@ const en = {
     juzTitle: "Juz {n}",
     juzRange: "{from} – {to}",
     resultsCount: "{n} surahs shown",
+    browseBy: "Browse by",
+    goToVerse: "Go to verse",
+    versesFound: "{n} verses found.",
   },
   reader: {
     recitationControls: "Recitation controls",
@@ -362,6 +367,8 @@ const en = {
   },
   worship: worshipEn,
   offline: offlineEn,
+  study: studyEn,
+  garden: gardenEn,
   learn: learnEn,
   community: communityEn,
   home: homeEn,

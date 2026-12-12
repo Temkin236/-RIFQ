@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { announce } from "@/components/a11y/announcer";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -9,13 +9,16 @@ import { IconArrow, IconCheck, IconPlay, IconStop } from "@/components/ui/icons"
 import { PageHeader } from "@/components/ui/page-header";
 import { fmt, formatNumber } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
-import { LETTERS, letterForms, PATHS, quizOptions, type Bi, type Lesson, type PathId } from "@/lib/learn/curriculum";
+import { LETTERS, letterForms, PATHS, PLACE_OF, quizOptions, type Bi, type Lesson, type PathId } from "@/lib/learn/curriculum";
+import { recordActivity } from "@/lib/garden/store";
 import { completeLesson, recordQuiz, togglePracticed, uncompleteLesson, useLearn } from "@/lib/learn/store";
 import { usePrefs } from "@/lib/prefs/store";
 import { ayahAudioUrl } from "@/lib/quran/audio";
 import type { VerseLite } from "@/lib/quran/load";
 import { getSurahMeta, surahName } from "@/lib/quran/meta";
 import { ProgressBar } from "./progress-bar";
+
+const MANUAL_LESSON_MS = 45_000;
 
 export function LearnPath({ pathId, verses }: { pathId: PathId; verses: Record<string, VerseLite> }) {
   const { t, lang } = useI18n();
@@ -57,6 +60,10 @@ function LessonCard({ lesson, n, next, verses }: { lesson: Lesson; n: number; ne
   const L = t.learn;
   const s = useLearn();
   const isDone = !!s.completed[lesson.id];
+  const opened = useRef(0);
+  useEffect(() => {
+    opened.current = Date.now();
+  }, []);
   const title =
     lesson.kind === "letters"
       ? lesson.letters.map((i) => LETTERS[i].ch).join(" ")
@@ -67,6 +74,8 @@ function LessonCard({ lesson, n, next, verses }: { lesson: Lesson; n: number; ne
     if (isDone) uncompleteLesson(lesson.id);
     else {
       completeLesson(lesson.id);
+      // RIFQ Garden counts a lesson marked done by hand only after time spent on it.
+      if (opened.current && Date.now() - opened.current >= MANUAL_LESSON_MS) recordActivity("lesson", lesson.id);
       announce(L.lessonDone, { force: true });
     }
   };
@@ -162,6 +171,7 @@ function LettersLesson({ lesson }: { lesson: Extract<Lesson, { kind: "letters" }
       recordQuiz(lesson.id, score / total);
       if (score === total) {
         completeLesson(lesson.id);
+        recordActivity("lesson", lesson.id);
         setTimeout(() => announce(L.quiz.allRight, { force: true }), 900);
       }
     }
@@ -188,6 +198,14 @@ function LettersLesson({ lesson }: { lesson: Extract<Lesson, { kind: "letters" }
                   <dd className="inline text-sm text-muted" lang="en">
                     {l.sound}
                   </dd>
+                  {PLACE_OF[l.ch] && (
+                    <>
+                      <dt className="mt-1 block text-sm font-semibold">{L.letter.place}</dt>
+                      <dd className="text-sm" data-testid="letter-place">
+                        {L.places[PLACE_OF[l.ch]]}
+                      </dd>
+                    </>
+                  )}
                 </dl>
               </div>
               <p className="mt-3 text-sm font-semibold">{L.letter.forms}</p>
@@ -301,13 +319,14 @@ function ReadingLesson({ surah, lessonId, verses }: { surah: number; lessonId: s
     togglePracticed(key);
     if (!wasDone && done + 1 === list.length) {
       completeLesson(lessonId);
+      recordActivity("lesson", lessonId);
       announce(L.lessonDone, { force: true });
     }
   };
 
   return (
     <>
-      <p className="text-muted">{L.reading.intro}</p>
+      <p className="text-muted">{prefs.mode === "visual" || prefs.captions ? L.reading.introVisual : L.reading.intro}</p>
       <p className="mt-3 text-sm font-semibold">{fmt(L.reading.progress, { done: formatNumber(done, lang), total: formatNumber(list.length, lang) })}</p>
       <ol className="mt-4 space-y-4">
         {list.map((v) => {

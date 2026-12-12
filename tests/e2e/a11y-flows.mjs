@@ -30,20 +30,24 @@ function silentWav(seconds = 0.4, rate = 8000) {
 }
 const WAV = silentWav();
 
+/** On a build with Supabase configured, signed-out database reads return empty lists, like a fresh project. */
+async function mockSupabase(ctx) {
+  if (!process.env.E2E_SUPABASE_URL) return;
+  await ctx.route(`${process.env.E2E_SUPABASE_URL}/**`, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: route.request().url().includes("/rest/v1/") ? "[]" : "{}" }),
+  );
+}
+
 async function newPage(browser, prefs = {}, viewport = { width: 1280, height: 900 }) {
   const ctx = await browser.newContext({ viewport, reducedMotion: "reduce" });
+  await mockSupabase(ctx);
   await ctx.addInitScript((p) => {
     if (Object.keys(p).length) localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true, ...p }));
   }, prefs);
   await ctx.route("https://cdn.islamic.network/**", (route) =>
     route.fulfill({ status: 200, contentType: "audio/wav", body: WAV }),
   );
-  if (process.env.E2E_SUPABASE_URL) {
-    // Signed-out database reads return empty lists, like a fresh project.
-    await ctx.route(`${process.env.E2E_SUPABASE_URL}/**`, (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: route.request().url().includes("/rest/v1/") ? "[]" : "{}" }),
-    );
-  }
+  await mockSupabase(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -318,6 +322,7 @@ try {
   // 13. Offline: the service worker serves saved pages and the offline page.
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "allow" });
+    await mockSupabase(ctx);
     await ctx.addInitScript(() => localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true, lang: "en" })));
     const page = await ctx.newPage();
     await page.goto(BASE + "/quran", { waitUntil: "networkidle" });
@@ -336,7 +341,7 @@ try {
     await page.goto(BASE + "/community/moderate");
     check("unsaved pages show the offline page", ((await page.locator("h1").first().textContent()) ?? "").includes("You're offline"));
     await page.goto(BASE + "/companion");
-    check("companion explains it needs a connection", await page.getByTestId("companion-offline").isVisible().catch(() => false));
+    check("companion explains it needs a connection", await page.getByTestId("companion-offline").waitFor({ timeout: 8000 }).then(() => true, () => false));
     await ctx.setOffline(false);
     await ctx.close();
   }
@@ -349,6 +354,7 @@ try {
 
     // Full motion on a desktop.
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
+    await mockSupabase(ctx);
     await ctx.addInitScript(() => localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true })));
     const page = await ctx.newPage();
     const errors = [];
@@ -358,9 +364,13 @@ try {
     check("landing hero renders a WebGL scene", await ready(page, "sanctuary"));
     const [hero] = await scenes(page);
     check("hero scene is drawn by Three.js", !!hero && hero.renderer?.startsWith("three.js r") && (await page.evaluate(() => typeof window.__THREE__ === "string")), JSON.stringify(hero));
-    check("hero scene issues real draw calls", hero?.calls > 10 && hero?.tris > 5000, `${hero?.calls} calls, ${hero?.tris} triangles`);
+    check("hero scene issues real draw calls", hero?.calls > 10 && hero?.tris > 3000, `${hero?.calls} calls, ${hero?.tris} triangles`);
     check("hero canvas holds a WebGL context (not CSS)", await page.$eval('[data-scene="sanctuary"] canvas', (c) => !!(c.getContext("webgl2") || c.getContext("webgl"))));
-    check("hero animates when motion is allowed", hero?.loop === "always");
+    check("hero animates when motion is allowed", hero?.loop === "always", hero?.loop);
+    // This browser renders WebGL in software (SwiftShader): it must get the light scene.
+    check("software WebGL gets the light scene", hero?.tier === "low", hero?.tier);
+    const still = await page.waitForSelector('[data-scene="sanctuary"][data-slow="true"][data-frameloop="demand"]', { timeout: 15000 }).then(() => true, () => false);
+    check("a device too slow to animate gets a still scene", still);
     const png = await page.locator('[data-scene="sanctuary"] canvas').screenshot();
     check("hero canvas shows a detailed image", png.length > 60_000, `${Math.round(png.length / 1024)} KB`);
     writeFileSync(`${SHOTS}/webgl-hero.png`, await page.screenshot());
@@ -415,6 +425,7 @@ try {
   {
     // Phones get the lighter scene and no horizontal scroll.
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "no-preference" });
+    await mockSupabase(ctx);
     await ctx.addInitScript(() => localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true })));
     const page = await ctx.newPage();
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
@@ -455,6 +466,7 @@ try {
   {
     // The 3D setting turns decorative scenes off; Simple mode and high contrast do too.
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+    await mockSupabase(ctx);
     await ctx.addInitScript(() => localStorage.getItem("rifq.prefs.v1") || localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true })));
     const page = await ctx.newPage();
     await page.goto(BASE + "/accessibility", { waitUntil: "networkidle" });
@@ -472,6 +484,252 @@ try {
       check(`${label} shows no WebGL scene`, (await n.page.locator("[data-scene]").count()) === 0);
       await n.ctx.close();
     }
+  }
+
+  // 16. Demo journeys for the competition scenarios.
+  {
+    // Scenario A: a blind user, keyboard only, Listen mode.
+    const { ctx, page, errors } = await newPage(browser, { lang: "en", mode: "listen", focusView: true, announce: true, largeTargets: true, readAloudAnswers: false });
+    await page.goto(BASE + "/quran", { waitUntil: "networkidle" });
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter"); // skip link
+    await page.getByLabel("Find a surah").focus();
+    await page.keyboard.type("ayat al kursi");
+    const live = await page.locator("main [aria-live='polite']").first().textContent();
+    check("A: passage names are found by search and announced", live?.includes("1 verses found") ?? false, live ?? "");
+    let focused = null;
+    for (let i = 0; i < 8 && focused !== "/quran/2?ayah=255"; i++) {
+      await page.keyboard.press("Tab");
+      focused = await page.evaluate(() => document.activeElement?.getAttribute("href"));
+    }
+    check("A: keyboard reaches the verse result", focused === "/quran/2?ayah=255", focused ?? "none");
+    await page.goto(BASE + "/quran/2?ayah=255", { waitUntil: "networkidle" });
+    check("A: the verse opens in one-verse focus", (await page.locator("main article").count()) === 1 && (await page.locator("main article h2").first().getAttribute("id")) === "ayah-2-255");
+    await page.click("button[aria-label='Play recitation']");
+    check("A: recitation plays", await page.waitForSelector("button[aria-label='Pause recitation']", { timeout: 5000 }).then(() => true, () => false));
+    const said = await page.locator("[aria-live]").allTextContents();
+    check("A: playback is announced to screen readers", said.some((x) => /playing|verse 255/i.test(x)), said.filter(Boolean).join(" | ").slice(0, 120));
+    await page.click("button[aria-label='Pause recitation']");
+    await page.getByRole("link", { name: "Ask about this verse" }).first().click();
+    await page.waitForURL(/companion\?ref=2:255/);
+    await page.getByLabel("Your question").fill("What does this verse teach about Allah's knowledge?");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("article[aria-busy='false'] li[id*='-S1']", { timeout: 60000 });
+    check("A: the companion answers with verse references", ((await page.locator("li[id*='-S1']").first().textContent()) ?? "").includes("2:255"));
+    check("A: no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
+  }
+  {
+    // Companion errors offer a retry that asks again.
+    const { ctx, page } = await newPage(browser, { lang: "en" });
+    let calls = 0;
+    await page.route("**/api/companion", (route) => (++calls === 1 ? route.fulfill({ status: 502, body: "" }) : route.continue()));
+    await page.goto(BASE + "/companion", { waitUntil: "networkidle" });
+    await page.getByLabel("Your question").fill("What does the Quran say about patience?");
+    await page.keyboard.press("Enter");
+    const retry = page.getByTestId("companion-retry");
+    check("companion shows Try again after an error", await retry.waitFor({ timeout: 10000 }).then(() => true, () => false));
+    await retry.click();
+    check("Try again asks the question again", await page.waitForSelector("article[aria-busy='false'] li[id*='-S1']", { timeout: 60000 }).then(() => true, () => false) && calls === 2 && (await page.getByRole("region", { name: "RIFQ AI Companion" }).getByText("What does the Quran say about patience?", { exact: true }).count()) === 1);
+    await ctx.close();
+  }
+  {
+    // Scenario B: a deaf user in Visual Learning mode (prefs are seeded once, then kept).
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+    await mockSupabase(ctx);
+    await ctx.addInitScript(() => localStorage.getItem("rifq.prefs.v1") || localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true, lang: "en" })));
+    await ctx.route("https://cdn.islamic.network/**", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: WAV }));
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await page.goto(BASE + "/accessibility", { waitUntil: "networkidle" });
+    await page.selectOption("header select >> nth=0", "visual");
+    await page.waitForFunction(() => document.documentElement.dataset.mode === "visual");
+    const prefs = await page.evaluate(() => JSON.parse(localStorage.getItem("rifq.prefs.v1")));
+    check("B: Visual mode turns on captions, visual alerts and transliteration", prefs.captions && prefs.visualAlerts && prefs.transliteration);
+    await page.goto(BASE + "/learn/letters", { waitUntil: "networkidle" });
+    const place = await page.getByTestId("letter-place").first().textContent();
+    check("B: letters say where each sound is made, without audio", !!place && place.length > 5, place ?? "");
+    await page.goto(BASE + "/learn/reading", { waitUntil: "networkidle" });
+    check("B: reading practice does not depend on listening", ((await page.locator("main").textContent()) ?? "").includes("Audio is optional"));
+    check("B: transliteration shows in reading practice", (await page.locator("main p[lang='ar-Latn']").count()) > 0);
+    await page.goto(BASE + "/quran/1", { waitUntil: "networkidle" });
+    await page.click("button[aria-label='Play recitation']");
+    await page.waitForSelector("button[aria-label='Pause recitation']", { timeout: 5000 }).catch(() => {});
+    check("B: recitation shows on-screen captions", await page.getByTestId("caption").isVisible().catch(() => false));
+    await page.click("button[aria-label='Pause recitation']").catch(() => {});
+    check("B: no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
+  }
+  {
+    // Scenario C: a general user's day.
+    const { ctx, page, errors } = await newPage(browser, { lang: "en" });
+    await ctx.addInitScript((loc) => localStorage.setItem("rifq.worship.v1", JSON.stringify({ location: loc })), located);
+    await page.goto(BASE + "/quran/18?ayah=10", { waitUntil: "networkidle" });
+    await page.goto(BASE + "/dashboard", { waitUntil: "networkidle" });
+    check("C: dashboard shows the next prayer", ((await page.getByTestId("dash-next-prayer").textContent()) ?? "").length > 5);
+    check("C: dashboard continues reading where the user stopped", await page.getByText("Al-Kahf, verse 10").first().isVisible());
+    check("C: journey card counts the verses reached", ((await page.getByTestId("journey-card").textContent()) ?? "").includes("10 of 6,236"));
+    await page.getByRole("link", { name: /All prayer times|Open prayer times/ }).first().click();
+    await page.waitForURL(/\/worship$/);
+    await page.goto(BASE + "/worship/qibla", { waitUntil: "networkidle" });
+    check("C: Qibla bearing is shown", ((await page.getByTestId("qibla-bearing").textContent()) ?? "").includes("°"));
+    check("C: no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
+  }
+
+  // 17. Quran Foundation tafsir and hadith (against the local mock when E2E_QF is set).
+  {
+    const status = await (await fetch(BASE + "/api/quran/study?kind=status")).json();
+    const bad = await fetch(BASE + "/api/quran/study?kind=tafsir&ref=115:1");
+    check("Study API rejects verses that do not exist", bad.status === 400);
+    const { ctx, page, errors } = await newPage(browser, { mode: "standard" });
+    await page.goto(BASE + "/quran/1", { waitUntil: "networkidle" });
+    if (!process.env.E2E_QF) {
+      check("Study: without credentials the API says unconfigured", status.status === "unconfigured");
+      check("Study: without credentials no tafsir button is shown", (await page.getByTestId("study-toggle").count()) === 0);
+    } else {
+      check("Study: with credentials the API says ok", status.status === "ok");
+      const toggle = page.getByRole("button", { name: "Tafsir and hadith for verse 1:1" });
+      check("Study: button has a name that includes its visible text", await toggle.isVisible());
+      await toggle.focus();
+      await page.keyboard.press("Enter");
+      check("Study: button reports expanded", (await toggle.getAttribute("aria-expanded")) === "true");
+      const panel = page.getByTestId("study-panel").first();
+      await panel.getByTestId("study-tafsir").waitFor();
+      const tafsirText = (await panel.getByTestId("study-tafsir").textContent()) ?? "";
+      check("Study: tafsir text from the API is shown", tafsirText.includes("Commentary fixture for 1:1 & nothing else."));
+      check("Study: tafsir names its source and author", tafsirText.includes("Test Tafsir A") && tafsirText.includes("Test Author"));
+      check("Study: upstream markup and scripts never run", (await page.evaluate(() => window.__pwned)) === undefined && (await panel.locator("script, h2").count()) === 0);
+      await panel.getByTestId("study-hadith").waitFor();
+      const h = (await panel.getByTestId("study-hadith").textContent()) ?? "";
+      check("Study: hadith shows collection, number and grade", h.includes("testcollection, hadith 42") && h.includes("Fixture grade (Nobody)"));
+      check("Study: attribution is shown", ((await panel.getByTestId("study-source").textContent()) ?? "").includes("Quran Foundation"));
+      await panel.getByLabel("Choose a tafsir").selectOption("902");
+      await page.getByText("TEST FIXTURE 902").waitFor();
+      check("Study: choosing another tafsir loads it", await page.getByText("TEST FIXTURE 902").isVisible());
+      await axe(page, "Study panel");
+
+      // Failure state with a working retry (the mock fails verse 1:2 first).
+      await page.getByRole("button", { name: "Tafsir and hadith for verse 1:2" }).click();
+      const alert = page.getByRole("alert").filter({ hasText: "could not be loaded" });
+      await alert.waitFor({ timeout: 15000 });
+      check("Study: a failed load says so", await alert.isVisible());
+      await alert.getByRole("button", { name: "Try again" }).click();
+      await page.getByText("HADITH FIXTURE for 1:2.").waitFor({ timeout: 15000 });
+      check("Study: Try again recovers", await page.getByText("HADITH FIXTURE for 1:2.").isVisible());
+
+      // Empty state.
+      await page.getByRole("button", { name: "Tafsir and hadith for verse 1:3" }).click();
+      const p3 = page.getByTestId("study-panel").nth(2);
+      await p3.getByText("Nothing was found for this verse.").waitFor();
+      check("Study: empty hadith result is stated plainly", await p3.getByText("Nothing was found for this verse.").isVisible());
+      await page.screenshot({ path: `${SHOTS}/study-panel.png`, fullPage: false });
+      // The deliberate upstream failure for verse 1:2 is logged by the browser as a 502; nothing else may be.
+      const unexpected = errors.filter((e) => !e.includes("502"));
+      check("Study: no unexpected console errors", unexpected.length === 0, unexpected.slice(0, 3).join(" | "));
+    }
+    await ctx.close();
+  }
+
+  // 18. RIFQ Garden: only real activity counts, nothing is pretended, and it stays accessible.
+  {
+    const { ctx, page, errors } = await newPage(browser, { mode: "standard" });
+    const garden = () => page.evaluate(() => JSON.parse(localStorage.getItem("rifq.garden.v1") ?? "{}"));
+    await page.goto(BASE + "/garden", { waitUntil: "networkidle" });
+    check("Garden: says items are not religious merit", ((await page.getByTestId("garden-disclaimer").textContent()) ?? "").includes("not religious merit"));
+    check("Garden: empty garden explains how it grows", await page.getByText("Your garden is ready to grow").isVisible());
+    check("Garden: no leaderboard", (await page.getByText(/leaderboard/i).count()) === 1); // only the privacy sentence saying there is none
+    await axe(page, "Garden (empty)");
+
+    // Skipping quickly through verses does not count; staying on a verse does.
+    await page.goto(BASE + "/quran/112", { waitUntil: "networkidle" });
+    await page.locator("body").click({ position: { x: 5, y: 300 } });
+    for (let i = 0; i < 3; i++) await page.keyboard.press("j");
+    await page.waitForTimeout(1500);
+    check("Garden: skipping through verses records nothing", ((await garden()).events ?? []).length === 0);
+    await page.waitForTimeout(5000);
+    const evs = (await garden()).events ?? [];
+    check("Garden: a verse read for 5 seconds is recorded once", evs.length === 1 && evs[0].id.startsWith("quran:112:4:"), JSON.stringify(evs.map((e) => e.id)));
+    const unlock = page.getByTestId("garden-unlock");
+    await unlock.waitFor({ timeout: 5000 });
+    const unlockText = (await unlock.textContent()) ?? "";
+    check("Garden: unlock names the item, title and reason", unlockText.includes("Noor Star") && unlockText.includes("First step") && unlockText.includes("Your first day of activity"));
+    check("Garden: unlock message does not take focus", await page.evaluate(() => !document.querySelector("[data-testid=garden-unlock]")?.contains(document.activeElement)));
+    await axe(page, "Garden unlock message");
+    await unlock.getByRole("button", { name: "Continue" }).click();
+    check("Garden: unlock message can be dismissed", (await unlock.count()) === 0);
+
+    // Goals: create, edit, pause, delete with the keyboard-accessible form.
+    await page.goto(BASE + "/garden", { waitUntil: "networkidle" });
+    check("Garden: streak shows one day", ((await page.getByTestId("garden-streak").textContent()) ?? "").includes("1 day"));
+    check("Garden: calendar marks today as active", (await page.getByTestId("garden-calendar").getByText(/: active, 1 activities/).count()) === 1);
+    await page.getByRole("button", { name: "Add a goal" }).click();
+    const form = page.getByTestId("goal-form");
+    await form.getByLabel("What").selectOption("quran");
+    await form.getByLabel("How many").fill("2");
+    await form.getByLabel("Every").selectOption("day");
+    await form.getByRole("button", { name: "Save goal" }).click();
+    const goal = page.getByTestId("goal-list").locator("li").first();
+    check("Garden: goal shows real progress", ((await goal.textContent()) ?? "").includes("1 of 2"));
+    check("Garden: goal progress bar has a text value", (await goal.getByRole("progressbar").getAttribute("aria-valuetext")) === "1 of 2");
+    await goal.getByRole("button", { name: /^Pause:/ }).click();
+    check("Garden: goal can be paused", ((await goal.textContent()) ?? "").includes("Paused"));
+    await goal.getByRole("button", { name: /^Edit:/ }).click();
+    await page.getByTestId("goal-form").getByLabel("How many").fill("1");
+    await page.getByTestId("goal-form").getByRole("button", { name: "Save goal" }).click();
+    check("Garden: editing a goal updates it", ((await goal.textContent()) ?? "").includes("Goal met for this period."));
+    await page.getByTestId("garden-unlock").waitFor({ timeout: 5000 });
+    check("Garden: meeting a goal adds a Growth Bloom", ((await page.getByTestId("garden-unlock").textContent()) ?? "").includes("Growth Bloom"));
+    await page.getByTestId("garden-unlock").getByRole("button", { name: "Continue" }).click();
+    await goal.getByRole("button", { name: /^Delete:/ }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    check("Garden: goal can be deleted", (await page.getByTestId("goal-list").locator("li").count()) === 0 || (await page.getByText("No goals yet").isVisible()));
+
+    // Notes: too short is refused with a message; a real note counts and stays on the device.
+    await page.getByLabel("Your note").fill("short");
+    await page.getByRole("button", { name: "Save note" }).click();
+    check("Garden: a too-short note is refused with a message", await page.getByRole("alert").filter({ hasText: "at least 20" }).isVisible());
+    await page.getByLabel("Act of kindness").check();
+    await page.getByLabel("Your note").fill("Helped my neighbour carry groceries up the stairs.");
+    await page.getByRole("button", { name: "Save note" }).click();
+    check("Garden: note saved and listed", await page.getByTestId("garden-notes").getByText("Helped my neighbour").isVisible());
+    check("Garden: kindness counts toward its milestone", ((await page.getByTestId("garden-achievements").textContent()) ?? "").includes("1 of 3"));
+
+    // Correct a record; pause the streak.
+    const before = ((await garden()).events ?? []).length;
+    await page.getByTestId("garden-activity").getByRole("button", { name: /^Remove: Read 112:4/ }).click();
+    check("Garden: a record can be removed", ((await garden()).events ?? []).length === before - 1);
+    check("Garden: milestones already reached stay", ((await page.getByTestId("garden-collection").textContent()) ?? "").includes("Noor Star1 collected"));
+    await page.getByRole("switch", { name: "Pause my streak" }).click();
+    check("Garden: streak can be paused", await page.getByText(/Streak paused since/).isVisible());
+    await axe(page, "Garden (with data)");
+
+    // Dashboard preview, and the setting that hides it.
+    await page.goto(BASE + "/dashboard", { waitUntil: "networkidle" });
+    check("Garden: dashboard shows the garden card", await page.getByTestId("garden-card").isVisible());
+    await page.goto(BASE + "/garden", { waitUntil: "networkidle" });
+    await page.getByRole("switch", { name: "Show the garden on My RIFQ" }).click();
+    await page.goto(BASE + "/dashboard", { waitUntil: "networkidle" });
+    check("Garden: dashboard card can be hidden", (await page.getByTestId("garden-card").count()) === 0);
+
+    // Tracking off records nothing new.
+    await page.goto(BASE + "/garden", { waitUntil: "networkidle" });
+    await page.getByRole("switch", { name: "Track my activity for the garden" }).click();
+    const n0 = ((await garden()).events ?? []).length;
+    await page.goto(BASE + "/quran/1", { waitUntil: "networkidle" });
+    await page.waitForTimeout(6000);
+    check("Garden: with tracking off, nothing is recorded", ((await garden()).events ?? []).length === n0);
+    check("Garden: no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
+
+    // Phone width, Arabic RTL.
+    const m = await newPage(browser, { lang: "ar" }, { width: 390, height: 844 });
+    await m.page.goto(BASE + "/garden", { waitUntil: "networkidle" });
+    await noOverflow(m.page, "Garden 390px Arabic");
+    await axe(m.page, "Garden Arabic phone");
+    await m.ctx.close();
   }
 
   // 14. API input validation and safe errors.
