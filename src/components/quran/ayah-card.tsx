@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useId, useState } from "react";
 import { announce } from "@/components/a11y/announcer";
 import { IconBookmark, IconCopy, IconPause, IconPlay, IconSpark } from "@/components/ui/icons";
 import { fmt, formatNumber } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
 import { usePrefs } from "@/lib/prefs/store";
 import type { Ayah } from "@/lib/quran/types";
+import { useStudyAvailable, VerseStudyPanel } from "./verse-study";
 
 export function AyahCard({
   surahId,
@@ -40,6 +42,9 @@ export function AyahCard({
   const headingId = `ayah-${surahId}-${ayah.n}`;
   const showEn = prefs.translation === "en" || prefs.translation === "both";
   const showAm = prefs.translation === "am" || prefs.translation === "both";
+  const studyAvailable = useStudyAvailable();
+  const [studyOpen, setStudyOpen] = useState(false);
+  const studyId = useId();
 
   const copy = async () => {
     try {
@@ -97,6 +102,21 @@ export function AyahCard({
             <IconSpark size={18} />
             <span className={large ? "" : "sr-only sm:not-sr-only"}>{t.reader.askAI}</span>
           </Link>
+          {studyAvailable && (
+            <button
+              type="button"
+              onClick={() => setStudyOpen((o) => !o)}
+              className={actionCls}
+              aria-expanded={studyOpen}
+              aria-controls={studyOpen ? studyId : undefined}
+              aria-label={fmt(t.study.openFor, { ref })}
+              data-testid="study-toggle"
+            >
+              <span aria-hidden="true" className="font-semibold">
+                {t.study.open}
+              </span>
+            </button>
+          )}
           <button type="button" onClick={copy} className={`${actionCls} secondary-ui`} aria-label={`${t.reader.copyRef} ${ref}`}>
             <IconCopy size={18} />
           </button>
@@ -123,6 +143,7 @@ export function AyahCard({
           {ayah.am}
         </p>
       )}
+      {studyOpen && !preview && <VerseStudyPanel id={studyId} verseRef={ref} />}
     </article>
   );
 }

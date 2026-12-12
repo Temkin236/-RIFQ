@@ -1,3 +1,4 @@
+import { studyEn } from "./ext/study";
 import { scenesEn } from "./ext/scenes";
 import { homeEn } from "./ext/home";
 import { communityEn } from "./ext/community";
@@ -365,6 +366,7 @@ const en = {
   },
   worship: worshipEn,
   offline: offlineEn,
+  study: studyEn,
   learn: learnEn,
   community: communityEn,
   home: homeEn,

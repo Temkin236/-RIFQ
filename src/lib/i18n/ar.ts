@@ -1,3 +1,4 @@
+import { studyAr } from "./ext/study";
 import { scenesAr } from "./ext/scenes";
 import { homeAr } from "./ext/home";
 import { communityAr } from "./ext/community";
@@ -363,6 +364,7 @@ const ar: Dictionary = {
   },
   worship: worshipAr,
   offline: offlineAr,
+  study: studyAr,
   learn: learnAr,
   community: communityAr,
   home: homeAr,
