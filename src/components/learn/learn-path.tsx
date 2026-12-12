@@ -9,7 +9,7 @@ import { IconArrow, IconCheck, IconPlay, IconStop } from "@/components/ui/icons"
 import { PageHeader } from "@/components/ui/page-header";
 import { fmt, formatNumber } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
-import { LETTERS, letterForms, PATHS, quizOptions, type Bi, type Lesson, type PathId } from "@/lib/learn/curriculum";
+import { LETTERS, letterForms, PATHS, PLACE_OF, quizOptions, type Bi, type Lesson, type PathId } from "@/lib/learn/curriculum";
 import { completeLesson, recordQuiz, togglePracticed, uncompleteLesson, useLearn } from "@/lib/learn/store";
 import { usePrefs } from "@/lib/prefs/store";
 import { ayahAudioUrl } from "@/lib/quran/audio";
@@ -188,6 +188,14 @@ function LettersLesson({ lesson }: { lesson: Extract<Lesson, { kind: "letters" }
                   <dd className="inline text-sm text-muted" lang="en">
                     {l.sound}
                   </dd>
+                  {PLACE_OF[l.ch] && (
+                    <>
+                      <dt className="mt-1 block text-sm font-semibold">{L.letter.place}</dt>
+                      <dd className="text-sm" data-testid="letter-place">
+                        {L.places[PLACE_OF[l.ch]]}
+                      </dd>
+                    </>
+                  )}
                 </dl>
               </div>
               <p className="mt-3 text-sm font-semibold">{L.letter.forms}</p>
@@ -307,7 +315,7 @@ function ReadingLesson({ surah, lessonId, verses }: { surah: number; lessonId: s
 
   return (
     <>
-      <p className="text-muted">{L.reading.intro}</p>
+      <p className="text-muted">{prefs.mode === "visual" || prefs.captions ? L.reading.introVisual : L.reading.intro}</p>
       <p className="mt-3 text-sm font-semibold">{fmt(L.reading.progress, { done: formatNumber(done, lang), total: formatNumber(list.length, lang) })}</p>
       <ol className="mt-4 space-y-4">
         {list.map((v) => {

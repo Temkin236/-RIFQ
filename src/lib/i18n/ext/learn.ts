@@ -19,7 +19,8 @@ const en = {
   lessonDone: "Lesson complete. Well done!",
   next: "Next lesson",
   back: "All paths",
-  letter: { name: "Name", sound: "Sound", forms: "Shapes", isolated: "Alone", initial: "Start", medial: "Middle", final: "End", noJoin: "Does not join the next letter" },
+  places: { jawf: "Open space of the mouth and throat (a long vowel)", throatDeep: "Deepest part of the throat", throatMid: "Middle of the throat", throatNear: "Top of the throat, nearest the mouth", tongueBack: "Back of the tongue against the roof of the mouth", tongueMid: "Middle of the tongue against the roof of the mouth", tongueSide: "Side edge of the tongue against the upper back teeth", tongueTipGum: "Tip and edges of the tongue near the gum above the front teeth", tongueTipRoots: "Tip of the tongue against the roots of the upper front teeth", tongueTipLower: "Tip of the tongue just behind the front teeth (a whistling sound)", tongueTipEdges: "Tip of the tongue touching the edges of the upper front teeth", lipTeeth: "Lower lip touching the upper front teeth", lips: "Both lips" },
+  letter: { name: "Name", sound: "Sound", forms: "Shapes", isolated: "Alone", initial: "Start", medial: "Middle", final: "End", place: "Where it is made", noJoin: "Does not join the next letter" },
   quiz: {
     title: "Quick check",
     prompt: "Which letter is this?",
@@ -31,6 +32,7 @@ const en = {
   },
   examples: "Examples",
   reading: {
+    introVisual: "Read each verse with its transliteration and meaning. Audio is optional: mark a verse once you have practised reading it.",
     intro: "Listen to each verse, then read it yourself. Mark a verse once you've practised it.",
     practiced: "Practised",
     markPracticed: "Mark as practised",
@@ -73,7 +75,8 @@ export const learnAm: LearnDict = {
   lessonDone: "ትምህርቱ ተጠናቋል። በጣም ጥሩ!",
   next: "ቀጣይ ትምህርት",
   back: "ሁሉም መንገዶች",
-  letter: { name: "ስም", sound: "ድምፅ", forms: "ቅርጾች", isolated: "ብቻውን", initial: "መጀመሪያ", medial: "መካከል", final: "መጨረሻ", noJoin: "ከቀጣዩ ፊደል ጋር አይገናኝም" },
+  places: { jawf: "የአፍና የጉሮሮ ክፍት ቦታ (ረጅም አናባቢ)", throatDeep: "የጉሮሮ ጥልቁ ክፍል", throatMid: "የጉሮሮ መካከል", throatNear: "የጉሮሮ የላይኛው ክፍል፣ ለአፍ ቅርብ", tongueBack: "የምላስ የኋላ ክፍል ከላንቃ ጋር", tongueMid: "የምላስ መካከል ከላንቃ ጋር", tongueSide: "የምላስ ጎን ከላይኛው የኋላ ጥርሶች ጋር", tongueTipGum: "የምላስ ጫፍና ጠርዞች ከፊት ጥርሶች በላይ ካለው ድድ አጠገብ", tongueTipRoots: "የምላስ ጫፍ ከላይኛው የፊት ጥርሶች ሥር ጋር", tongueTipLower: "የምላስ ጫፍ ከፊት ጥርሶች ጀርባ (የፉጨት ድምፅ)", tongueTipEdges: "የምላስ ጫፍ የላይኛውን የፊት ጥርሶች ጫፍ ሲነካ", lipTeeth: "የታችኛው ከንፈር የላይኛውን የፊት ጥርሶች ሲነካ", lips: "ሁለቱም ከንፈሮች" },
+  letter: { name: "ስም", sound: "ድምፅ", forms: "ቅርጾች", isolated: "ብቻውን", initial: "መጀመሪያ", medial: "መካከል", final: "መጨረሻ", place: "የሚወጣበት ቦታ", noJoin: "ከቀጣዩ ፊደል ጋር አይገናኝም" },
   quiz: {
     title: "ፈጣን ፈተና",
     prompt: "ይህ የትኛው ፊደል ነው?",
@@ -85,6 +88,7 @@ export const learnAm: LearnDict = {
   },
   examples: "ምሳሌዎች",
   reading: {
+    introVisual: "እያንዳንዱን አንቀጽ ከትርጉሙና ከአነባበቡ ጋር ያንብቡ። ድምፅ አማራጭ ነው፦ ማንበብ ከተለማመዱ በኋላ ምልክት ያድርጉ።",
     intro: "እያንዳንዱን አንቀጽ ያዳምጡ፣ ከዚያ ራስዎ ያንብቡት። ከተለማመዱት በኋላ ምልክት ያድርጉበት።",
     practiced: "ተለማምጃለሁ",
     markPracticed: "እንደተለማመድኩ ምልክት አድርግ",
@@ -119,7 +123,8 @@ export const learnAr: LearnDict = {
   lessonDone: "اكتمل الدرس. أحسنت!",
   next: "الدرس التالي",
   back: "كل المسارات",
-  letter: { name: "الاسم", sound: "الصوت", forms: "الأشكال", isolated: "منفرد", initial: "في البداية", medial: "في الوسط", final: "في النهاية", noJoin: "لا يتصل بما بعده" },
+  places: { jawf: "الجوف (حرف مد)", throatDeep: "أقصى الحلق", throatMid: "وسط الحلق", throatNear: "أدنى الحلق", tongueBack: "أقصى اللسان مع ما يحاذيه من الحنك الأعلى", tongueMid: "وسط اللسان مع ما يحاذيه من الحنك الأعلى", tongueSide: "إحدى حافتي اللسان مع ما يحاذيها من الأضراس العليا", tongueTipGum: "طرف اللسان وحافتاه مع لثة الأسنان العليا", tongueTipRoots: "طرف اللسان مع أصول الثنايا العليا", tongueTipLower: "طرف اللسان مع ما فوق الثنايا السفلى (حروف الصفير)", tongueTipEdges: "طرف اللسان مع أطراف الثنايا العليا", lipTeeth: "باطن الشفة السفلى مع أطراف الثنايا العليا", lips: "الشفتان" },
+  letter: { name: "الاسم", sound: "الصوت", forms: "الأشكال", isolated: "منفرد", initial: "في البداية", medial: "في الوسط", final: "في النهاية", place: "مخرج الحرف", noJoin: "لا يتصل بما بعده" },
   quiz: {
     title: "اختبار سريع",
     prompt: "ما هذا الحرف؟",
@@ -131,6 +136,7 @@ export const learnAr: LearnDict = {
   },
   examples: "أمثلة",
   reading: {
+    introVisual: "اقرأ كل آية مع معناها. الاستماع اختياري: علّم الآية بعد أن تتدرّب على قراءتها.",
     intro: "استمع إلى كل آية ثم اقرأها بنفسك، وعلّمها بعد أن تتدرّب عليها.",
     practiced: "تدرّبتُ عليها",
     markPracticed: "علّم كمُتدرَّب عليها",

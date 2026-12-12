@@ -37,6 +37,30 @@ export const LETTERS: Letter[] = [
   { ch: "ي", name: "Yā'", nameAr: "ياء", sound: "y / long ī", joins: true },
 ];
 
+/**
+ * Where each letter is articulated (makhraj), using the standard grouping taught for Hafs
+ * recitation. Shown as text so the lesson works without audio; marked for teacher review like
+ * the tajweed summaries. Alif is the long vowel from the open mouth and throat; Waw and Ya are
+ * listed by their consonant place (as long vowels they also come from that open space).
+ */
+export const PLACES = ["jawf", "throatDeep", "throatMid", "throatNear", "tongueBack", "tongueMid", "tongueSide", "tongueTipGum", "tongueTipRoots", "tongueTipLower", "tongueTipEdges", "lipTeeth", "lips"] as const;
+export type Place = (typeof PLACES)[number];
+export const PLACE_OF: Record<string, Place> = {
+  ا: "jawf",
+  ه: "throatDeep",
+  ع: "throatMid", ح: "throatMid",
+  غ: "throatNear", خ: "throatNear",
+  ق: "tongueBack", ك: "tongueBack",
+  ج: "tongueMid", ش: "tongueMid", ي: "tongueMid",
+  ض: "tongueSide",
+  ل: "tongueTipGum", ن: "tongueTipGum", ر: "tongueTipGum",
+  ط: "tongueTipRoots", د: "tongueTipRoots", ت: "tongueTipRoots",
+  ص: "tongueTipLower", س: "tongueTipLower", ز: "tongueTipLower",
+  ظ: "tongueTipEdges", ذ: "tongueTipEdges", ث: "tongueTipEdges",
+  ف: "lipTeeth",
+  ب: "lips", م: "lips", و: "lips",
+};
+
 const TATWEEL = "ـ";
 /** Positional forms, produced by the browser's own Arabic shaping (tatweel forces joining). */
 export function letterForms(l: Letter): { isolated: string; initial?: string; medial?: string; final: string } {
