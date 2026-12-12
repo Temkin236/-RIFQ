@@ -17,6 +17,7 @@ import type { VerseLite } from "@/lib/quran/load";
 import { useNow } from "@/lib/time/clock";
 import { hijriDate } from "@/lib/worship/hijri";
 import { CommunityCard, DuaCard, LearningCard, PrayerCard } from "./dash-cards";
+import { JourneyCard } from "./journey-card";
 
 export interface DailyVerse {
   surah: number;
@@ -90,6 +91,8 @@ export function Dashboard({ daily, duaVerses }: { daily: DailyVerse[]; duaVerses
             </div>
           )}
         </section>
+
+        {!simple && <JourneyCard />}
 
         {/* Experience */}
         {!simple && (

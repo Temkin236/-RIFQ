@@ -1,3 +1,4 @@
+import { scenesAr } from "./ext/scenes";
 import { homeAr } from "./ext/home";
 import { communityAr } from "./ext/community";
 import { learnAr } from "./ext/learn";
@@ -232,6 +233,7 @@ const ar: Dictionary = {
       voiceCommands: { label: "الأوامر الصوتية", desc: "تحكّم في قارئ القرآن بصوتك حيث يتوفر الدعم." },
       readAloudAnswers: { label: "قراءة الإجابات بصوت عالٍ", desc: "ينطق المرافق الذكي إجاباته بأصوات جهازك." },
       simplified: { label: "واجهة مبسّطة", desc: "يخفي الزخارف والخيارات الثانوية." },
+      effects3d: { label: "المشاهد ثلاثية الأبعاد", desc: "يعرض زخارف ثلاثية الأبعاد. أوقفه لصور ثابتة واستهلاك أقل للبطارية وحركة أقل." },
       focusView: { label: "آية واحدة في كل مرة", desc: "يعرض آية واحدة مع زرَّي التالي والسابق." },
       plainLanguage: { label: "شرح بلغة سهلة", desc: "يستخدم المرافق الذكي جملاً قصيرة وكلمات يومية." },
       spacing: { label: "تباعد النص", desc: "مسافة أكبر بين الأسطر والكلمات." },
@@ -361,6 +363,7 @@ const ar: Dictionary = {
   learn: learnAr,
   community: communityAr,
   home: homeAr,
+  scenes: scenesAr,
   footer: {
     explore: "استكشف",
     mission: "رِفْق تعني اللطف واللين. نبني تقنية إسلامية ترحّب بكل القدرات.",

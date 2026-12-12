@@ -8,6 +8,9 @@ import { fmt, formatNumber } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
 import { compassPoint, distanceToKaabaKm, qiblaBearing } from "@/lib/worship/prayer";
 import { useWorship } from "@/lib/worship/store";
+import { Compass3D } from "@/components/three/lazy";
+import { useIsDark } from "@/lib/prefs/store";
+import { use3D } from "@/lib/three/use-3d";
 import { LocationPicker } from "./location-picker";
 
 type CompassState = "off" | "waiting" | "live" | "nosensor" | "denied";
@@ -26,6 +29,8 @@ export function QiblaView() {
   const [state, setState] = useState<CompassState>("off");
   const [heading, setHeading] = useState<number | null>(null);
   const cleanup = useRef<(() => void) | null>(null);
+  const s3 = use3D();
+  const dark = useIsDark();
 
   useEffect(() => () => cleanup.current?.(), []);
 
@@ -126,7 +131,20 @@ export function QiblaView() {
 
       <Card className="flex items-center justify-center p-6 sm:p-10">
         <figure className="w-full max-w-sm">
-          <svg viewBox="0 0 200 200" role="img" aria-label={`${Q.dialLabel} ${fmt(Q.bearing, { deg, dir })}`} className="w-full drop-shadow-xl">
+          <div role="img" aria-label={`${Q.dialLabel} ${fmt(Q.bearing, { deg, dir })}`} className="relative" data-mode={s3.ready ? "webgl" : "static"} data-testid="qibla-dial">
+          {s3.active && (
+            <Compass3D
+              bearing={bearing}
+              heading={live ? heading : null}
+              dark={dark}
+              tier={s3.tier}
+              reduced={s3.reduced}
+              onReady={s3.onReady}
+              onFail={s3.onFail}
+              className={`absolute -inset-4 transition-opacity duration-500 ${s3.ready ? "opacity-100" : "opacity-0"}`}
+            />
+          )}
+          <svg viewBox="0 0 200 200" aria-hidden="true" className={`w-full drop-shadow-xl ${s3.ready ? "invisible" : ""}`}>
             <defs>
               <radialGradient id="dial" cx="50%" cy="40%" r="65%">
                 <stop offset="0%" stopColor="var(--card)" />
@@ -161,6 +179,7 @@ export function QiblaView() {
             <circle cx="100" cy="100" r="5" fill="var(--brand)" />
             {live && <path d="M100 2 l5 8 h-10z" fill="var(--brand)" />}
           </svg>
+          </div>
           <figcaption className="mt-3 text-center text-sm text-muted">{Q.dialLabel}</figcaption>
         </figure>
       </Card>
