@@ -24,23 +24,23 @@ import "./app.css";
 import "./demo.css";
 
 const memo = new Map<string, Promise<unknown>>();
-function data<T>(key: string, load: () => Promise<T>): T {
+function useData<T>(key: string, load: () => Promise<T>): T {
   if (!memo.has(key)) memo.set(key, load());
   return use(memo.get(key) as Promise<T>);
 }
 
 function Home() {
-  const sharh = data("s94", () => loadSurah(94));
+  const sharh = useData("s94", () => loadSurah(94));
   const verses = sharh ? sharh.ayahs.filter((a) => a.n === 5 || a.n === 6) : [];
   return <LandingView verses={verses} surahId={94} surahNameAr={sharh?.nameAr ?? ""} surahNameTr={sharh?.nameTr ?? ""} />;
 }
 function Fatiha({ kind }: { kind: "onboarding" | "a11y" }) {
-  const f = data("s1", () => loadSurah(1))!;
+  const f = useData("s1", () => loadSurah(1))!;
   const props = { sample: f.ayahs[1], surahName: f.nameTr, surahNameAr: f.nameAr };
   return kind === "onboarding" ? <Onboarding {...props} /> : <AccessibilityCenter {...props} />;
 }
 function Daily() {
-  const daily = data("daily", async () => {
+  const daily = useData("daily", async () => {
     const out: DailyVerse[] = [];
     for (const [s, a] of DAILY_REFS) {
       const surah = await loadSurah(s);
@@ -52,7 +52,7 @@ function Daily() {
   return <Dashboard daily={daily} />;
 }
 function Reader({ id }: { id: number }) {
-  const pair = data(`r${id}`, async () => {
+  const pair = useData(`r${id}`, async () => {
     const s = await loadSurah(id);
     const f = id === 1 || id === 9 ? null : await loadSurah(1);
     return { s, basmala: f?.ayahs[0]?.ar ?? null };
