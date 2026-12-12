@@ -6,6 +6,7 @@ import { PrefsSync } from "@/components/layout/prefs-sync";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { PREFS_SCRIPT } from "@/lib/prefs/script";
+import { SyncEngine } from "@/lib/sync/engine";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col">
         <PrefsSync />
+        <SyncEngine />
         <SkipLink />
         <SiteHeader />
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">

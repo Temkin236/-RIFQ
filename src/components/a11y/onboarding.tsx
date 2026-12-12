@@ -149,9 +149,10 @@ export function Onboarding({ sample, surahName, surahNameAr }: { sample: Ayah; s
         )}
 
         {step === 4 && (
-          <ul className="grid gap-4 sm:grid-cols-3">
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {(
               [
+                ["/dashboard", IconBook, t.dashboard.title],
                 ["/quran", IconBook, t.onboarding.startReading],
                 ["/companion", IconSpark, t.onboarding.askCompanion],
                 ["/accessibility", IconAccess, t.onboarding.openCenter],

@@ -36,7 +36,7 @@ export function LandingView({
 }) {
   const { t, lang } = useI18n();
   const prefs = usePrefs();
-  const exploreHref = prefs.onboarded ? "/quran" : "/onboarding";
+  const exploreHref = prefs.onboarded ? "/dashboard" : "/onboarding";
   const whyIcons = [IconEye, IconEar, IconHand, IconBrain];
 
   const chooseMode = (m: AdaptiveMode) => {
