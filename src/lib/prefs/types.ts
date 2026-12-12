@@ -25,6 +25,7 @@ export interface Prefs {
   spacing: "normal" | "relaxed" | "loose";
   largeTargets: boolean;
   simplified: boolean;
+  effects3d: boolean; // decorative WebGL scenes (off = static artwork)
 
   // Reading
   translation: TranslationChoice;
@@ -63,6 +64,7 @@ export const DEFAULT_PREFS: Prefs = {
   spacing: "normal",
   largeTargets: false,
   simplified: false,
+  effects3d: true,
   translation: "en",
   transliteration: false,
   focusView: false,
@@ -157,6 +159,7 @@ export function sanitizePrefs(input: unknown): Prefs {
     spacing: oneOf(o.spacing, ["normal", "relaxed", "loose"] as const, d.spacing),
     largeTargets: bool(o.largeTargets, d.largeTargets),
     simplified: bool(o.simplified, d.simplified),
+    effects3d: bool(o.effects3d, d.effects3d),
     translation: oneOf(o.translation, ["en", "am", "both", "none"] as const, d.translation),
     transliteration: bool(o.transliteration, d.transliteration),
     focusView: bool(o.focusView, d.focusView),
