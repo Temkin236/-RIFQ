@@ -123,7 +123,7 @@ const am: Dictionary = {
     title: "ቅዱስ ቁርኣን",
     subtitle: "114 ሱራዎች። የተረጋገጠ የዐረብኛ ጽሑፍ ከእንግሊዝኛ እና ከአማርኛ ትርጉሞች ጋር።",
     filterLabel: "ሱራ ይፈልጉ",
-    filterPlaceholder: "ስም ወይም ቁጥር፣ ለምሳሌ Al-Kahf ወይም 18",
+    filterPlaceholder: "ስም፣ ቁጥር ወይም አንቀጽ፣ ለምሳሌ Al-Kahf፣ 18 ወይም 2:255",
     bySurah: "ሱራዎች",
     byJuz: "ጁዞች",
     verses: "{n} አንቀጾች",
@@ -135,6 +135,9 @@ const am: Dictionary = {
     juzTitle: "ጁዝ {n}",
     juzRange: "{from} – {to}",
     resultsCount: "{n} ሱራዎች ይታያሉ",
+    browseBy: "በምን ይመልከቱ",
+    goToVerse: "ወደ አንቀጽ ይሂዱ",
+    versesFound: "{n} አንቀጾች ተገኝተዋል።",
   },
   reader: {
     recitationControls: "የቂራኣት መቆጣጠሪያዎች",
