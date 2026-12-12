@@ -1,4 +1,10 @@
+import { homeAm } from "./ext/home";
+import { communityAm } from "./ext/community";
+import { learnAm } from "./ext/learn";
+import { offlineAm } from "./ext/offline";
 import type { Dictionary } from "./en";
+import { worshipAm } from "./ext/worship";
+
 
 const am: Dictionary = {
   meta: { name: "Amharic", nativeName: "አማርኛ", dir: "ltr" },
@@ -24,6 +30,11 @@ const am: Dictionary = {
     newBadge: "አዲስ",
   },
   nav: {
+    tabs: "ፈጣን አሰሳ",
+    worship: "አምልኮ",
+    learn: "ትምህርት",
+    community: "ማኅበረሰብ",
+    more: "ተጨማሪ",
     label: "ዋና ምናሌ",
     home: "መነሻ",
     quran: "ቁርኣን",
@@ -345,7 +356,13 @@ const am: Dictionary = {
     syncing: "በማመሳሰል ላይ…",
     syncError: "ማመሳሰል አልተሳካም። መረጃዎ አሁንም በዚህ መሣሪያ ላይ ደህንነቱ የተጠበቀ ነው።",
   },
+  worship: worshipAm,
+  offline: offlineAm,
+  learn: learnAm,
+  community: communityAm,
+  home: homeAm,
   footer: {
+    explore: "ይዳስሱ",
     mission: "ሪፍቅ ማለት ደግነት እና ገርነት ማለት ነው። ሁሉንም ችሎታ የሚቀበል ኢስላማዊ ቴክኖሎጂ እንገነባለን።",
     sources: "የቁርኣን ጽሑፍ እና የትርጉም ምንጮች",
     privacy: "ማስታወቂያ የለም። ክትትል የለም። ምርጫዎችዎ በመሣሪያዎ ላይ ይቆያሉ።",

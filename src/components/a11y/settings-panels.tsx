@@ -23,7 +23,7 @@ type ToggleKey =
 
 function Group({ icon, title, desc, children }: { icon: ReactNode; title: string; desc: string; children: ReactNode }) {
   return (
-    <section className="rounded-3xl border border-line bg-card p-6 shadow-soft">
+    <section className="rounded-3xl glass p-6 shadow-soft">
       <div className="flex items-center gap-3">
         <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-brand-soft text-brand">{icon}</span>
         <div>

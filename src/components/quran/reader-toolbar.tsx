@@ -85,7 +85,7 @@ export function ReaderToolbar({ total, onGoTo }: { total: number; onGoTo: (n: nu
   // Simple mode: only the essentials are visible; the rest is one tap away.
   if (prefs.simplified) {
     return (
-      <section aria-label={t.reader.toolbar} className="mt-6 rounded-3xl border border-line bg-card px-5 py-2 shadow-soft">
+      <section aria-label={t.reader.toolbar} className="mt-6 rounded-3xl glass px-5 py-2 shadow-soft">
         {translation}
         <details className="group border-t border-line py-2">
           <summary className="flex min-h-target cursor-pointer items-center font-semibold text-brand">{t.reader.toolbar}</summary>
@@ -105,7 +105,7 @@ export function ReaderToolbar({ total, onGoTo }: { total: number; onGoTo: (n: nu
   }
 
   return (
-    <section aria-label={t.reader.toolbar} className="mt-6 rounded-3xl border border-line bg-card px-5 py-2 shadow-soft sm:px-7">
+    <section aria-label={t.reader.toolbar} className="mt-6 rounded-3xl glass px-5 py-2 shadow-soft sm:px-7">
       <div className="grid gap-x-8 md:grid-cols-2">
         {translation}
         {layout}

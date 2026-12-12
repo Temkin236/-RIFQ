@@ -1,5 +1,6 @@
 "use client";
 
+import { OfflineQuran } from "@/components/offline/offline-quran";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { Segmented } from "@/components/ui/controls";
@@ -127,7 +128,7 @@ export function LibraryView({ surahs, juz }: { surahs: SurahMeta[]; juz: JuzRang
                 <li key={s.id}>
                   <Link
                     href={`/quran/${s.id}`}
-                    className="group flex items-center gap-4 rounded-2xl border border-line bg-card p-4 shadow-soft transition-colors hover:border-brand"
+                    className="group flex items-center gap-4 rounded-2xl glass p-4 shadow-soft transition-colors hover:border-brand"
                   >
                     <span
                       aria-hidden="true"
@@ -174,7 +175,7 @@ export function LibraryView({ surahs, juz }: { surahs: SurahMeta[]; juz: JuzRang
             <li key={j.juz}>
               <Link
                 href={`/quran/${j.start.chapter}?ayah=${j.start.verse}`}
-                className="flex h-full flex-col rounded-2xl border border-line bg-card p-4 shadow-soft hover:border-brand"
+                className="flex h-full flex-col rounded-2xl glass p-4 shadow-soft hover:border-brand"
               >
                 <span className="text-lg font-semibold">{fmt(t.library.juzTitle, { n: formatNumber(j.juz, lang) })}</span>
                 <span className="text-sm text-muted">
@@ -185,6 +186,9 @@ export function LibraryView({ surahs, juz }: { surahs: SurahMeta[]; juz: JuzRang
           ))}
         </ol>
       )}
+      <div className="secondary-ui mt-16">
+        <OfflineQuran />
+      </div>
     </div>
   );
 }

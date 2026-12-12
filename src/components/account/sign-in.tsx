@@ -47,7 +47,7 @@ export function SignIn() {
       <h1 className="font-display text-4xl font-semibold tracking-tight">{t.auth.title}</h1>
       <p className="mt-3 text-lg text-muted">{t.auth.intro}</p>
 
-      <div className="mt-8 rounded-3xl border border-line bg-card p-6 shadow-soft sm:p-8">
+      <div className="mt-8 rounded-3xl glass p-6 shadow-soft sm:p-8">
         {!sb ? (
           <>
             <p className="rounded-2xl bg-surface-2 p-4">{t.auth.notConfigured}</p>

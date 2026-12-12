@@ -36,7 +36,7 @@ export function Dashboard({ daily }: { daily: DailyVerse[] }) {
   const started = Object.keys(reading.progress).length;
   const completed = Object.entries(reading.progress).filter(([s, p]) => p.a >= SURAHS[Number(s) - 1].verses).length;
   const simple = prefs.simplified;
-  const card = "rounded-3xl border border-line bg-card p-6 shadow-soft";
+  const card = "rounded-3xl glass p-6 shadow-soft";
   const translation = (a: Ayah) => (prefs.translation === "am" || (lang === "am" && prefs.translation === "both") ? a.am : a.en);
 
   return (
@@ -45,7 +45,7 @@ export function Dashboard({ daily }: { daily: DailyVerse[] }) {
         <p className="text-lg font-semibold text-accent-ink">{t.dashboard.greeting}</p>
         <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{t.dashboard.title}</h1>
         <p className="mt-3 text-lg text-muted">{t.dashboard.intro}</p>
-        <p className="mt-2 text-sm text-muted">{sync === "synced" ? t.dashboard.syncedNote : sync === "error" ? t.auth.syncError : t.dashboard.localNote}</p>
+        <p className="mt-2 text-sm text-muted">{sync === "synced" ? t.dashboard.syncedNote : sync === "offline" ? t.offline.syncPaused : sync === "error" ? t.auth.syncError : t.dashboard.localNote}</p>
       </header>
 
       <div className={`mt-10 grid gap-6 ${simple ? "" : "lg:grid-cols-3"}`}>

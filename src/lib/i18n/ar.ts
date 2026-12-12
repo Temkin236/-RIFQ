@@ -1,4 +1,10 @@
+import { homeAr } from "./ext/home";
+import { communityAr } from "./ext/community";
+import { learnAr } from "./ext/learn";
+import { offlineAr } from "./ext/offline";
 import type { Dictionary } from "./en";
+import { worshipAr } from "./ext/worship";
+
 
 const ar: Dictionary = {
   meta: { name: "Arabic", nativeName: "العربية", dir: "rtl" },
@@ -24,6 +30,11 @@ const ar: Dictionary = {
     newBadge: "جديد",
   },
   nav: {
+    tabs: "تنقل سريع",
+    worship: "العبادة",
+    learn: "تعلّم",
+    community: "المجتمع",
+    more: "المزيد",
     label: "القائمة الرئيسية",
     home: "الرئيسية",
     quran: "القرآن",
@@ -345,7 +356,13 @@ const ar: Dictionary = {
     syncing: "جارٍ المزامنة…",
     syncError: "فشلت المزامنة. بياناتك ما زالت محفوظة على هذا الجهاز.",
   },
+  worship: worshipAr,
+  offline: offlineAr,
+  learn: learnAr,
+  community: communityAr,
+  home: homeAr,
   footer: {
+    explore: "استكشف",
     mission: "رِفْق تعني اللطف واللين. نبني تقنية إسلامية ترحّب بكل القدرات.",
     sources: "مصادر نص القرآن والترجمات",
     privacy: "بلا إعلانات. بلا تتبّع. تبقى تفضيلاتك على جهازك.",
