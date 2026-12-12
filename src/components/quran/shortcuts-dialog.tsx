@@ -32,7 +32,7 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
       ref={ref}
       onClose={onClose}
       aria-labelledby="shortcuts-title"
-      className="m-auto w-[min(32rem,92vw)] rounded-3xl border border-line bg-card p-0 text-fg shadow-soft backdrop:bg-black/50"
+      className="m-auto w-[min(32rem,92vw)] rounded-3xl glass p-0 text-fg shadow-soft backdrop:bg-black/50"
     >
       <div className="p-6 sm:p-8">
         <h2 id="shortcuts-title" className="font-display text-2xl font-semibold">

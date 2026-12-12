@@ -107,7 +107,7 @@ export function Onboarding({ sample, surahName, surahNameAr }: { sample: Ayah; s
 
         {step === 3 && (
           <div className="grid items-start gap-8 lg:grid-cols-2">
-            <div className="divide-y divide-line rounded-3xl border border-line bg-card px-6 py-2 shadow-soft">
+            <div className="divide-y divide-line rounded-3xl glass px-6 py-2 shadow-soft">
               <Slider label={s.textScale.label} value={prefs.textScale} min={0.9} max={1.6} step={0.05} onChange={(v) => setPrefs({ textScale: v })} />
               <Slider label={s.arabicScale.label} value={prefs.arabicScale} min={0.8} max={2} step={0.1} onChange={(v) => setPrefs({ arabicScale: v })} />
               <Switch label={s.contrast.label} description={s.contrast.desc} checked={prefs.contrast === "high"} onChange={(v) => setPrefs({ contrast: v ? "high" : "normal" })} />

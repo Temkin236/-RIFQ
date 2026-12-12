@@ -4,26 +4,24 @@ RIFQ is an adaptive, multilingual Islamic companion. Its core idea, **RIFQ Adapt
 
 > A person's ability should never determine their ability to connect with their faith.
 
-## What works today (Milestone 1)
+## What works today (Milestones 1–4 + redesign)
 
 | Area | Status |
 |---|---|
 | Verified Quran text: 114 surahs, 6,236 verses, Uthmani Arabic, English (Saheeh International), Amharic (Sadiq & Sani Habib), transliteration | ✅ |
-| Quran library: surah + juz navigation, search by name/number, continue reading, bookmarks | ✅ |
-| Reader: verse-by-verse recitation (Alafasy / Husary), play/pause, repeat ×1–10, speed 0.5–1.5×, auto-advance, follow-along highlight, captions, Media Session (lock-screen/headset keys) | ✅ |
-| Reader: translation switch (English / Amharic / both / Arabic only), Arabic + text size, transliteration, one-verse focus view, go-to-verse, deep links `/quran/2?ayah=255` | ✅ |
-| Keyboard shortcuts (J/K/Space/R/B/?), switchable off (WCAG 2.1.4) | ✅ |
-| Voice commands (English + Arabic phrases) where the browser supports speech recognition | ✅ |
-| Adaptive Mode: Read, Listen, Visual Learning, Simple, Voice | ✅ |
-| Accessibility Center: 17 settings in 4 need-based groups, live preview, reset; onboarding flow | ✅ |
-| Three interface languages (English, አማርኛ, العربية with full RTL); new languages = one typed dictionary file | ✅ |
-| Light / dark / high-contrast themes, reduced motion, text spacing, large targets | ✅ |
-| AI Companion: grounded answers with `[S1]` citations to verified verses, voice input, read-aloud, plain-language mode, local history, rate limiting, honest fallback without an API key | ✅ (AI generation needs `ANTHROPIC_API_KEY`) |
-| Sign-in and cross-device sync (Supabase) | ⏳ Milestone 2: schema with RLS is in `supabase/migrations/0001_init.sql`; app data is on-device today |
-| Dashboard, worship companion (prayer times, Qibla, Hijri), PWA/offline | ⏳ Milestone 3 |
-| Learning center, community with moderation, educational captions | ⏳ Milestone 4 |
-
-Nothing in the UI links to a feature that isn't built.
+| Quran library and reader: recitation (Alafasy / Husary) with repeat, speed, auto-advance, follow-along, captions; translation switch, text sizes, focus view, deep links, bookmarks, keyboard shortcuts, voice commands | ✅ |
+| Adaptive Mode (Read, Listen, Visual Learning, Simple, Voice) and Accessibility Center | ✅ |
+| English, አማርኛ and العربية (full RTL); light, dark and high-contrast themes | ✅ |
+| AI Companion with `[S1]` citations to verified verses, voice input, read-aloud | ✅ (generation needs `ANTHROPIC_API_KEY`) |
+| Dashboard: greeting with Hijri date, prayer card, continue reading, verse of the day, Quranic dua of the day, reading and learning progress, community, companion | ✅ |
+| Profile: JSON export of all on-device data, delete on-device data, delete synced data | ✅ |
+| Email sign-in and sync of preferences, bookmarks, reading and learning progress (Supabase, RLS) | ✅ (tested against a mocked Supabase; needs a real project) |
+| Worship: prayer times calculated on the device (adhan-js, 12 methods, Hanafi/standard Asr), device / city / coordinate location, Hijri date, Qibla bearing in words plus live compass, tasbih with targets, haptics and keyboard, adhkar and duas with sources | ✅ |
+| Offline: service worker, installable web app, "save all 114 surahs" for offline reading, offline banner and page, sync resumes on reconnect | ✅ (tested offline in Chrome) |
+| RIFQ Learn: Arabic letters with quizzes, vowel marks, reading practice on 6 short surahs, tajweed foundations, progress tracking | ✅ |
+| Community: events, announcements, volunteer and support posts with accessibility details, submissions held for review, reports, moderator review page (migration `0002`) | ✅ (needs a real Supabase project; no sample posts are shown) |
+| Visual identity: emerald and gold tokens, glass depth components, mobile tab bar | ✅ |
+| Real-time 3D (Three.js + React Three Fiber): landing sanctuary, dashboard journey rings from saved data, 3D Qibla compass, tasbih bead ring, reader header ornaments. Lazy-loaded per scene, paused off screen, still frames under reduced motion, lighter phone scenes, adaptive pixel ratio, context-loss and error fallback to the static artwork, "3D scenes" switch in the Accessibility Center (also off in Simple mode and high contrast) | ✅ |
 
 ## Trust and safety design
 
@@ -31,7 +29,10 @@ Nothing in the UI links to a feature that isn't built.
 - **The AI never writes Arabic Quran text.** It cites sources (`[S1]`), and the app shows the verified Arabic and the named translation beside the answer. Citations that don't match a real source are dropped from display.
 - Answers separate translation from explanation, are labelled "Explanation by RIFQ AI. Not a scholarly ruling.", refuse to issue fatwas, admit uncertainty, and say hadith can't be verified here.
 - API key is server-only; requests are validated (roles, alternation, length caps), rate-limited (8/min/IP), errors are generic to the client.
-- Accessibility preferences, bookmarks and conversations stay in the browser's localStorage. No analytics, no ads.
+- Accessibility preferences, bookmarks and conversations stay in the browser's localStorage unless the person signs in; then preferences, bookmarks, reading and learning progress sync. Location and tasbih data never leave the device. No analytics, no ads.
+- **Prayer times are calculated, never invented**: adhan-js computes them on the device from the chosen coordinates, date, method and Asr convention. Unit tests cross-check them against an independent solar-position calculation. Nothing is shown until the person picks a location.
+- **Adhkar**: Quranic entries store only verse references and render the verified text. Hadith entries are limited to well-known narrations with collection and number; their English meanings are marked for scholarly review, and no unreviewed Amharic rendering is shown.
+- **Community** shows only moderator-approved posts from the database (RLS: approved posts are public, members insert pending posts, only moderators in the `moderators` table can review). No placeholder events or testimonials.
 
 ## Demo script (≈2 minutes)
 
@@ -41,6 +42,9 @@ Nothing in the UI links to a feature that isn't built.
 4. Switch translation to **Amharic**.
 5. Click **Ask about this verse** → companion opens focused on 2:255 → ask "Explain this in simple words". Show the cited verse card with verified Arabic.
 6. Switch the header mode to **Simple** (one verse, larger text, fewer controls), then **Visual Learning** (captions during recitation), and toggle **العربية** to show full RTL.
+7. Open **Worship** → choose Addis Ababa → prayer times and next prayer; open **Qibla** for the bearing in words; tap the **Tasbih** a few times with Space.
+8. Open **Learn** → Arabic letters → answer the quiz; then show the dashboard's learning progress.
+9. On **Quran**, save all surahs for offline use, turn off the network, and open a surah.
 
 ## Run locally
 
@@ -60,20 +64,29 @@ BASE_URL=http://localhost:3100 CHROME_PATH=/path/to/chrome npm run test:e2e
 
 ## Deploy (Vercel)
 
-Import the repo, set `ANTHROPIC_API_KEY` in Project → Settings → Environment Variables, deploy. 116 pages are prerendered; `/api/companion` runs on the Node runtime.
+Import the repo and set environment variables in Project → Settings → Environment Variables:
+
+- `ANTHROPIC_API_KEY` (server only) for AI explanations.
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for sign-in, sync and the community. Run `supabase/migrations/0001_init.sql` then `0002_community_moderation.sql` in the Supabase SQL editor, enable email sign-in, add your site URL to the auth redirect list, and add moderators with `insert into public.moderators (user_id) values ('<auth user id>');`.
+
+The service worker (`public/sw.js`) is registered only in production builds.
 
 ## Tests (current results)
 
 - TypeScript strict, ESLint (Next + React Compiler rules): clean.
-- Unit tests (Vitest): 25/25 — dataset integrity, verse refs, search in 3 languages, request validation, grounding, rate limit, preference sanitising, mode presets, voice commands, i18n key/placeholder parity.
-- Browser tests (`tests/e2e/a11y-flows.mjs`, Chrome + axe-core, WCAG 2.0/2.1/2.2 A+AA rules): 77/77 — axe on 6 pages × 4 presentations (light, dark, Arabic RTL high-contrast, Amharic Simple mode), no horizontal scroll at 390 px, keyboard-only reader flow, recitation play/auto-advance/pause, Amharic switch on 2:255, Simple mode, companion grounding, API validation.
+- Unit tests (Vitest): 48/48, including prayer times cross-checked against an independent NOAA solar calculation for four cities, high-latitude behaviour, Qibla bearings against published values, adhkar references, learning and community validation.
+- Browser tests (`tests/e2e/a11y-flows.mjs`, Chrome + axe-core, WCAG 2.0/2.1/2.2 A+AA rules): 184/184 on the default build (the mocked-Supabase build last ran 152/152, before the 3D checks were added). Covers axe on 19 pages × 4 presentations (light, dark, Arabic RTL high-contrast, Amharic Simple mode), no horizontal scroll at 390 px, keyboard reader flow, recitation, prayer times and Hanafi Asr, Qibla text and no-sensor fallback, tasbih by keyboard with persistence, adhkar counting, letter quiz, learning progress, Simple and Listen mode behaviour, and offline use (all 114 surahs saved, saved surah and tasbih offline, offline page, companion notice). The 3D checks confirm each scene is drawn by Three.js in a real WebGL context (renderer revision, draw calls, triangle counts, non-blank canvas), that it pauses off screen, renders on demand under reduced motion, uses the light tier on phones, recovers from a lost WebGL context, and that every page still works with WebGL blocked or the 3D switch off.
 
 Automated checks don't prove WCAG conformance. Not yet done: testing with NVDA/JAWS/VoiceOver/TalkBack and with disabled users.
 
 ## Known limitations
 
 - Amharic and Arabic interface text was drafted by the team and needs native-speaker review (the Quran translations themselves are published works).
-- Recitation and AI answers need a network connection; recitation comes from the Islamic Network CDN.
+- Recitation audio and AI answers need a network connection; audio is not cached offline.
+- 3D was tested in headless Chrome with software WebGL (SwiftShader). It still needs checking on real phones, older GPUs and Safari for frame rate and battery use.
+- The live Qibla compass depends on the phone's sensors and browser; it was tested only for the no-sensor path. The bearing text always works.
+- Hadith adhkar meanings, tajweed summaries and the Amharic and Arabic interface text need review by qualified people. Amharic lesson explanations for vowel marks and tajweed fall back to English.
+- Un-completing a lesson on one device doesn't remove it from the account (sync merges completed lessons by union).
 - Search is lexical (BM25 with light Arabic stemming and Amharic skeleton matching), not semantic; no tafsir or hadith corpus is bundled yet.
 - Voice commands depend on the browser (Chrome, Edge, Safari); Amharic voice commands are not supported, and text-to-speech for Amharic depends on the device having an Amharic voice.
 - Rate limiting is per server instance.
@@ -88,8 +101,12 @@ src/lib/prefs                  preferences store, modes, pre-paint script
 src/lib/i18n                   en / am / ar dictionaries
 src/lib/quran                  metadata, loaders, refs, search, reading store
 src/lib/ai                     validation, retrieval, prompt, rate limit, chat store
-src/components                 ui, layout, landing, quran, a11y, companion
-supabase/migrations            Postgres schema with RLS (Milestone 2)
+src/lib/worship                prayer times, Qibla, Hijri, adhkar data, worship store
+src/lib/learn                  curriculum and progress store
+src/lib/community              post types and validation
+src/components                 ui, layout, landing, quran, a11y, companion, dashboard, worship, learn, community, offline
+public/sw.js                   offline service worker
+supabase/migrations            Postgres schema with RLS (0001) and community moderation (0002)
 docs/BLUEPRINT.md              architecture, schema, API contracts, milestones
 docs/PITCH.md                  hackathon pitch
 ```

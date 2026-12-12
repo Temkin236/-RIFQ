@@ -15,11 +15,13 @@ import { LANGS, type Lang } from "@/lib/prefs/types";
 import { parseRef } from "@/lib/quran/refs";
 import { getRecognition, speak, stopSpeaking, type Recognition } from "@/lib/speech/recognition";
 import { MessageView } from "./message-view";
+import { useOnline } from "@/lib/offline/online";
 
 const newId = () => `c_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 export function Companion() {
   const { t, lang } = useI18n();
+  const online = useOnline();
   const prefs = usePrefs();
   const conversations = useConversations();
   const [conv, setConv] = useState<Conversation | null>(null);
@@ -276,7 +278,8 @@ export function Companion() {
       {/* Chat */}
       <section aria-labelledby={`${ids}-title`} className="order-1 min-w-0 lg:order-2">
         <header>
-          <h1 id={`${ids}-title`} className="font-display text-4xl font-semibold tracking-tight">
+          <p className="eyebrow">{t.home.companionEyebrow}</p>
+          <h1 id={`${ids}-title`} className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
             {t.companion.title}
           </h1>
           <p className="mt-2 text-lg text-muted">{t.companion.intro}</p>
@@ -288,9 +291,17 @@ export function Companion() {
 
         <div className="mt-6 space-y-6">
           {messages.length === 0 && (
-            <div className="rounded-3xl border border-line bg-card p-6 shadow-soft">
-              <p className="font-display text-2xl font-semibold">{t.companion.emptyTitle}</p>
-              <h2 className="mt-5 text-sm font-semibold uppercase tracking-[0.14em] text-accent-ink">{t.companion.suggestedTitle}</h2>
+            <div data-theme="dark" className="hero-stage-bg relative isolate overflow-hidden rounded-[2rem] p-6 text-fg sm:p-8">
+              <div className="girih absolute inset-0 -z-10 opacity-60" aria-hidden="true" />
+              <svg className="decorative absolute -end-10 -top-10 size-48 opacity-30" viewBox="-50 -50 100 100" aria-hidden="true">
+                <g fill="none" stroke="#d6b46a" strokeWidth="0.8">
+                  <rect x="-30" y="-30" width="60" height="60" />
+                  <rect x="-30" y="-30" width="60" height="60" transform="rotate(45)" />
+                  <circle r="14" />
+                </g>
+              </svg>
+              <p className="font-display text-2xl font-semibold sm:text-3xl">{t.companion.emptyTitle}</p>
+              <h2 className="eyebrow mt-6">{t.companion.suggestedTitle}</h2>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {dictionaries[answerLang].companion.suggestions.map((s) => (
                   <li key={s}>
@@ -298,7 +309,7 @@ export function Companion() {
                       type="button"
                       onClick={() => void ask(s)}
                       lang={answerLang}
-                      className="min-h-target w-full rounded-2xl border border-line bg-surface px-4 py-3 text-start font-semibold hover:border-brand"
+                      className="glass lift press min-h-target w-full rounded-2xl px-4 py-3 text-start font-semibold"
                     >
                       {s}
                     </button>
@@ -322,7 +333,12 @@ export function Companion() {
         </div>
 
         {/* Composer */}
-        <form onSubmit={submit} className="sticky bottom-3 mt-6 rounded-3xl border border-line bg-card/95 p-4 shadow-soft backdrop-blur">
+        {!online && (
+          <p role="status" className="mt-6 rounded-2xl border border-accent bg-surface-2 p-4 font-semibold" data-testid="companion-offline">
+            {t.offline.companionOffline}
+          </p>
+        )}
+        <form onSubmit={submit} className="sticky bottom-3 mt-6 rounded-3xl glass p-4">
           {focusRef && (
             <p className="mb-3 inline-flex items-center gap-1 rounded-full bg-brand-soft ps-4 text-sm font-semibold text-brand">
               {fmt(t.companion.focusVerse, { ref: focusRef })}
@@ -389,7 +405,7 @@ export function Companion() {
                   {t.companion.stop}
                 </Button>
               ) : (
-                <Button type="submit" disabled={!input.trim()}>
+                <Button type="submit" disabled={!input.trim() || !online}>
                   <IconSend size={18} className="rtl:-scale-x-100" />
                   {t.companion.send}
                 </Button>
