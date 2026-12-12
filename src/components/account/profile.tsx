@@ -1,5 +1,6 @@
 "use client";
 
+import { gardenStore } from "@/lib/garden/store";
 import { useState } from "react";
 import { announce } from "@/components/a11y/announcer";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -31,6 +32,7 @@ export function Profile() {
       conversations: getConversations(),
       learning: learnStore.get(),
       worship: worshipStore.get(),
+      garden: gardenStore.get(),
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     const a = document.createElement("a");
@@ -47,6 +49,7 @@ export function Profile() {
     clearReading();
     learnStore.clear();
     worshipStore.clear();
+    gardenStore.clear();
     clearSyncMarker();
     replacePrefs({ ...DEFAULT_PREFS, lang });
     setConfirm(null);
@@ -61,6 +64,7 @@ export function Profile() {
       sb.from("bookmarks").delete().eq("user_id", uid),
       sb.from("reading_progress").delete().eq("user_id", uid),
       sb.from("learning_progress").delete().eq("user_id", uid),
+      sb.rpc("delete_my_garden"),
     ]);
     clearSyncMarker();
     await sb.auth.signOut();
