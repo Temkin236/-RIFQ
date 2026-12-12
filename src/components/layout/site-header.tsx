@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useState } from "react";
 import { announce } from "@/components/a11y/announcer";
-import { IconClose, IconMenu, IconMoon, IconSun } from "@/components/ui/icons";
+import { IconAccess, IconBook, IconCap, IconClose, IconCrescent, IconHome, IconMenu, IconMoon, IconSpark, IconSun, IconUsers } from "@/components/ui/icons";
 import { dictionaries, fmt } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
 import { setPrefs, useIsDark, usePrefs } from "@/lib/prefs/store";
@@ -23,12 +23,15 @@ export function SiteHeader() {
   const menuId = useId();
 
   const links = [
-    { href: "/", label: t.nav.home },
-    { href: "/dashboard", label: t.nav.dashboard },
-    { href: "/quran", label: t.nav.quran },
-    { href: "/companion", label: t.nav.companion },
-    { href: "/accessibility", label: t.nav.accessibility },
+    { href: "/dashboard", label: t.nav.dashboard, Icon: IconHome },
+    { href: "/quran", label: t.nav.quran, Icon: IconBook },
+    { href: "/companion", label: t.nav.companion, Icon: IconSpark },
+    { href: "/worship", label: t.nav.worship, Icon: IconCrescent },
+    { href: "/learn", label: t.nav.learn, Icon: IconCap },
+    { href: "/community", label: t.nav.community, Icon: IconUsers },
   ];
+  const tabs = [links[0], links[1], links[3], links[2]];
+  const hideTabs = /^\/quran\/\d+/.test(pathname);
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   const isDark = useIsDark();
@@ -45,7 +48,8 @@ export function SiteHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/80">
+    <>
+    <header className="sticky top-0 z-40 border-b border-line bg-surface/85 backdrop-blur-xl supports-[backdrop-filter]:bg-surface/70">
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5 sm:px-6">
         <Link href="/" className="flex min-h-target items-center gap-2.5 rounded-xl pe-2">
           <LogoMark />
@@ -57,15 +61,15 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav aria-label={t.nav.label} className="ms-4 hidden lg:block">
+        <nav aria-label={t.nav.label} className="ms-2 hidden xl:block">
           <ul className="flex items-center gap-1">
             {links.map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}
                   aria-current={isActive(l.href) ? "page" : undefined}
-                  className={`inline-flex min-h-target items-center rounded-xl px-3.5 font-semibold transition-colors ${
-                    isActive(l.href) ? "bg-brand-soft text-brand" : "text-fg hover:bg-surface-2"
+                  className={`relative inline-flex min-h-target items-center rounded-xl px-3 font-semibold transition-colors ${
+                    isActive(l.href) ? "text-brand after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-accent" : "text-fg hover:bg-surface-2"
                   }`}
                 >
                   {l.label}
@@ -76,12 +80,21 @@ export function SiteHeader() {
         </nav>
 
         <div className="ms-auto flex items-center gap-2">
+          <Link
+            href="/accessibility"
+            aria-current={pathname === "/accessibility" ? "page" : undefined}
+            className="press hidden min-h-target items-center gap-2 rounded-full border-2 border-accent px-3 font-semibold text-fg hover:bg-surface-2 md:inline-flex"
+          >
+            <IconAccess size={20} />
+            <span className="hidden 2xl:inline">{t.nav.accessibility}</span>
+            <span className="sr-only 2xl:hidden">{t.nav.accessibility}</span>
+          </Link>
           <HeaderSelect
             label={t.header.mode}
             value={prefs.mode}
             onChange={(v) => changeMode(v as AdaptiveMode)}
             options={MODES.map((m) => ({ value: m, label: t.modes[m].name }))}
-            className="hidden sm:block"
+            className="hidden lg:block"
           />
           <HeaderSelect
             label={t.header.language}
@@ -92,7 +105,7 @@ export function SiteHeader() {
           <Link
             href={session || !getSupabase() ? "/profile" : "/auth/sign-in"}
             aria-current={pathname === "/profile" || pathname === "/auth/sign-in" ? "page" : undefined}
-            className="hidden min-h-target items-center rounded-xl border border-line px-3 font-semibold text-fg hover:bg-surface-2 md:inline-flex"
+            className="hidden min-h-target items-center rounded-xl border border-line px-3 font-semibold text-fg hover:bg-surface-2 lg:inline-flex"
           >
             {session || !getSupabase() ? t.nav.profile : t.nav.signIn}
           </Link>
@@ -106,7 +119,7 @@ export function SiteHeader() {
           </button>
           <button
             type="button"
-            className="inline-flex min-h-target min-w-target items-center justify-center rounded-xl border border-line text-fg hover:bg-surface-2 lg:hidden"
+            className="inline-flex min-h-target min-w-target items-center justify-center rounded-xl border border-line text-fg hover:bg-surface-2 xl:hidden"
             aria-expanded={open}
             aria-controls={menuId}
             onClick={() => setOpen((o) => !o)}
@@ -117,18 +130,19 @@ export function SiteHeader() {
         </div>
       </div>
 
-      <div id={menuId} hidden={!open} className="border-t border-line bg-surface lg:hidden">
+      <div id={menuId} hidden={!open} className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-surface xl:hidden">
         <nav aria-label={t.nav.label} className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
-          <ul className="grid gap-1">
-            {links.map((l) => (
+          <ul className="grid gap-1 sm:grid-cols-2">
+            {[{ href: "/", label: t.nav.home, Icon: IconHome }, ...links, { href: "/accessibility", label: t.nav.accessibility, Icon: IconAccess }].map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}
                   aria-current={isActive(l.href) ? "page" : undefined}
-                  className={`flex min-h-target items-center rounded-xl px-4 text-lg font-semibold ${
+                  className={`flex min-h-target items-center gap-3 rounded-xl px-4 text-lg font-semibold ${
                     isActive(l.href) ? "bg-brand-soft text-brand" : "text-fg hover:bg-surface-2"
                   }`}
                 >
+                  <l.Icon size={20} aria-hidden="true" />
                   {l.label}
                 </Link>
               </li>
@@ -147,12 +161,48 @@ export function SiteHeader() {
             value={prefs.mode}
             onChange={(v) => changeMode(v as AdaptiveMode)}
             options={MODES.map((m) => ({ value: m, label: t.modes[m].name }))}
-            className="mt-3 sm:hidden"
+            className="mt-3 lg:hidden"
             showLabel
           />
         </nav>
       </div>
     </header>
+
+    {/* Mobile tab bar: the most-used destinations within thumb reach. */}
+    {!hideTabs && (
+      <nav aria-label={t.nav.tabs} className="glass fixed inset-x-3 bottom-3 z-30 rounded-2xl pb-[env(safe-area-inset-bottom)] lg:hidden" data-testid="tab-bar">
+        <ul className="grid grid-cols-5">
+          {tabs.map((l) => (
+            <li key={l.href}>
+              <Link
+                href={l.href}
+                aria-current={isActive(l.href) ? "page" : undefined}
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[0.7rem] font-semibold leading-tight ${isActive(l.href) ? "text-brand" : "text-muted"}`}
+              >
+                <l.Icon size={22} aria-hidden="true" />
+                <span className="max-w-full truncate">{l.label}</span>
+              </Link>
+            </li>
+          ))}
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(() => true);
+                window.scrollTo({ top: 0 });
+              }}
+              aria-controls={menuId}
+              aria-expanded={open}
+              className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[0.7rem] font-semibold leading-tight text-muted"
+            >
+              <IconMenu size={22} aria-hidden="true" />
+              {t.nav.more}
+            </button>
+          </li>
+        </ul>
+      </nav>
+    )}
+    </>
   );
 }
 

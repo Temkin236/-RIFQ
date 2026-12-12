@@ -10,6 +10,8 @@ import { useI18n } from "@/lib/i18n/use-i18n";
 import { getPrefs, replacePrefs } from "@/lib/prefs/store";
 import { DEFAULT_PREFS } from "@/lib/prefs/types";
 import { clearReading, getReading } from "@/lib/quran/reading-store";
+import { learnStore } from "@/lib/learn/store";
+import { worshipStore } from "@/lib/worship/store";
 import { clearSyncMarker, useSyncStatus } from "@/lib/sync/engine";
 import { getSupabase, useSession } from "@/lib/sync/supabase";
 
@@ -27,6 +29,8 @@ export function Profile() {
       preferences: getPrefs(),
       reading: getReading(),
       conversations: getConversations(),
+      learning: learnStore.get(),
+      worship: worshipStore.get(),
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     const a = document.createElement("a");
@@ -41,6 +45,8 @@ export function Profile() {
     const lang = getPrefs().lang;
     clearConversations();
     clearReading();
+    learnStore.clear();
+    worshipStore.clear();
     clearSyncMarker();
     replacePrefs({ ...DEFAULT_PREFS, lang });
     setConfirm(null);
@@ -54,6 +60,7 @@ export function Profile() {
       sb.from("preferences").delete().eq("user_id", uid),
       sb.from("bookmarks").delete().eq("user_id", uid),
       sb.from("reading_progress").delete().eq("user_id", uid),
+      sb.from("learning_progress").delete().eq("user_id", uid),
     ]);
     clearSyncMarker();
     await sb.auth.signOut();
@@ -67,7 +74,7 @@ export function Profile() {
     announce(t.profile.signedOut, { force: true });
   };
 
-  const card = "rounded-3xl border border-line bg-card p-6 shadow-soft sm:p-8";
+  const card = "rounded-3xl glass p-6 shadow-soft sm:p-8";
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
@@ -80,7 +87,7 @@ export function Profile() {
         {session ? (
           <>
             <p className="mt-3 text-lg">{fmt(t.profile.signedInAs, { email: session.user.email ?? "" })}</p>
-            <p className="mt-1 text-sm text-muted">{sync === "error" ? t.auth.syncError : sync === "syncing" ? t.auth.syncing : t.dashboard.syncedNote}</p>
+            <p className="mt-1 text-sm text-muted">{sync === "offline" ? t.offline.syncPaused : sync === "error" ? t.auth.syncError : sync === "syncing" ? t.auth.syncing : t.dashboard.syncedNote}</p>
             <Button variant="secondary" className="mt-4" onClick={signOut}>
               {t.profile.signOut}
             </Button>

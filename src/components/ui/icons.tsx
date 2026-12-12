@@ -52,3 +52,15 @@ export const IconCheck = (p: P) => <S {...p}><path d="M5 12.5l4.5 4.5L19 7.5" />
 export const IconTrash = (p: P) => <S {...p}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></S>;
 export const IconPlus = (p: P) => <S {...p}><path d="M12 5v14M5 12h14" /></S>;
 export const IconArrow = (p: P) => <S {...p}><path d="M5 12h14M13 6l6 6-6 6" /></S>;
+export const IconCompass = (p: P) => <S {...p}><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></S>;
+export const IconBeads = (p: P) => <S {...p}><circle cx="12" cy="4.5" r="1.6" /><circle cx="17.3" cy="6.7" r="1.6" /><circle cx="19.5" cy="12" r="1.6" /><circle cx="17.3" cy="17.3" r="1.6" /><circle cx="6.7" cy="6.7" r="1.6" /><circle cx="4.5" cy="12" r="1.6" /><circle cx="6.7" cy="17.3" r="1.6" /><path d="M12 17v4.5M10.5 21.5h3" /></S>;
+export const IconCrescent = (p: P) => <S {...p}><path d="M15.5 3.5A8.5 8.5 0 1020.5 15 7 7 0 0115.5 3.5z" /><path d="M18 5.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" /></S>;
+export const IconCap = (p: P) => <S {...p}><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11v5c3.5 2.5 8.5 2.5 12 0v-5M22 9v6" /></S>;
+export const IconUsers = (p: P) => <S {...p}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0113 0" /><path d="M16 4.6a3.5 3.5 0 010 6.8M18.5 14.5a6.5 6.5 0 013 5.5" /></S>;
+export const IconPin = (p: P) => <S {...p}><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></S>;
+export const IconOffline = (p: P) => <S {...p}><path d="M2 8.5a15 15 0 0120 0M5.5 12a10 10 0 0113 0M9 15.5a5 5 0 016 0" /><circle cx="12" cy="19" r="1" fill="currentColor" /><path d="M3 3l18 18" /></S>;
+export const IconDownload = (p: P) => <S {...p}><path d="M12 4v11M7 10l5 5 5-5M4 20h16" /></S>;
+export const IconFlag = (p: P) => <S {...p}><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></S>;
+export const IconCalendar = (p: P) => <S {...p}><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></S>;
+export const IconUndo = (p: P) => <S {...p}><path d="M9 14L4 9l5-5" /><path d="M4 9h11a5 5 0 010 10h-3" /></S>;
+export const IconHome = (p: P) => <S {...p}><path d="M3.5 11L12 4l8.5 7" /><path d="M5.5 9.5V20h13V9.5" /><path d="M10 20v-5h4v5" /></S>;

@@ -170,7 +170,7 @@ export function QuranReader({
   return (
     <div className={`mx-auto max-w-4xl px-4 pt-10 sm:px-6 ${prefs.captions ? "pb-72" : "pb-44"}`}>
       {/* Surah header */}
-      <header className="girih overflow-hidden rounded-[2rem] border border-line bg-card px-6 py-8 text-center shadow-soft sm:px-10">
+      <header className="girih overflow-hidden rounded-[2rem] glass px-6 py-8 text-center shadow-soft sm:px-10">
         <p className="text-sm font-semibold uppercase tracking-[0.14em] text-accent-ink">
           {t.common.surah} {formatNumber(surah.id, lang)} · {surah.type === "meccan" ? t.library.meccan : t.library.medinan} ·{" "}
           {fmt(t.library.verses, { n: formatNumber(total, lang) })}
@@ -282,7 +282,7 @@ export function QuranReader({
       {/* Surah navigation */}
       <nav aria-label={t.common.surah} className="mt-10 grid gap-3 sm:grid-cols-2">
         {prev ? (
-          <Link href={`/quran/${prev.id}`} className="flex min-h-target items-center gap-3 rounded-2xl border border-line bg-card p-4 hover:border-brand">
+          <Link href={`/quran/${prev.id}`} className="flex min-h-target items-center gap-3 rounded-2xl glass p-4 hover:border-brand">
             <IconArrow className="rotate-180 text-brand rtl:rotate-0" />
             <span>
               <span className="block text-sm text-muted">{t.reader.prevSurah}</span>
@@ -293,7 +293,7 @@ export function QuranReader({
           <span />
         )}
         {next && (
-          <Link href={`/quran/${next.id}`} className="flex min-h-target items-center justify-end gap-3 rounded-2xl border border-line bg-card p-4 text-end hover:border-brand">
+          <Link href={`/quran/${next.id}`} className="flex min-h-target items-center justify-end gap-3 rounded-2xl glass p-4 text-end hover:border-brand">
             <span>
               <span className="block text-sm text-muted">{t.reader.nextSurah}</span>
               <span className="font-semibold">{lang === "ar" ? next.nameAr : next.nameTr}</span>

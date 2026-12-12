@@ -1,3 +1,8 @@
+import { homeEn } from "./ext/home";
+import { communityEn } from "./ext/community";
+import { learnEn } from "./ext/learn";
+import { offlineEn } from "./ext/offline";
+import { worshipEn } from "./ext/worship";
 /**
  * English is the source dictionary. Every other language must provide the same keys
  * (enforced by the `Dictionary` type), so a missing string is a type error, not a blank UI.
@@ -27,6 +32,11 @@ const en = {
     newBadge: "New",
   },
   nav: {
+    tabs: "Quick navigation",
+    worship: "Worship",
+    learn: "Learn",
+    community: "Community",
+    more: "More",
     label: "Main",
     home: "Home",
     quran: "Quran",
@@ -348,7 +358,13 @@ const en = {
     syncing: "Syncing…",
     syncError: "Sync failed. Your data is still safe on this device.",
   },
+  worship: worshipEn,
+  offline: offlineEn,
+  learn: learnEn,
+  community: communityEn,
+  home: homeEn,
   footer: {
+    explore: "Explore",
     mission: "RIFQ means kindness and gentleness. We build Islamic technology that welcomes every ability.",
     sources: "Quran text and translation sources",
     privacy: "No ads. No tracking. Preferences stay on your device.",

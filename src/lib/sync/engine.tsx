@@ -4,10 +4,11 @@ import { useEffect, useSyncExternalStore } from "react";
 import { getPrefs, replacePrefs, subscribePrefs } from "@/lib/prefs/store";
 import { sanitizePrefs } from "@/lib/prefs/types";
 import { getReading, replaceReading, subscribeReading } from "@/lib/quran/reading-store";
+import { learnStore, mergeLearn } from "@/lib/learn/store";
 import { mergeReading, removedBookmarks, toRemote, type RemoteBookmark, type RemoteProgress } from "./merge";
 import { getSupabase, useSession } from "./supabase";
 
-export type SyncStatus = "off" | "syncing" | "synced" | "error";
+export type SyncStatus = "off" | "syncing" | "synced" | "error" | "offline";
 let status: SyncStatus = "off";
 const subs = new Set<() => void>();
 const setStatus = (s: SyncStatus) => {
@@ -86,10 +87,24 @@ export function SyncEngine() {
       }
     };
 
+    const pushLearning = async () => {
+      const rows = Object.entries(learnStore.get().completed).map(([lesson_id, t]) => ({
+        user_id: userId,
+        lesson_id,
+        status: "completed",
+        completed_at: new Date(t).toISOString(),
+      }));
+      if (rows.length) {
+        const { error } = await sb.from("learning_progress").upsert(rows, { onConflict: "user_id,lesson_id" });
+        if (error) throw error;
+      }
+    };
+
     const push = async () => {
+      if (!navigator.onLine) return setStatus("offline");
       setStatus("syncing");
       try {
-        await Promise.all([pushPrefs(), pushReading()]);
+        await Promise.all([pushPrefs(), pushReading(), pushLearning()]);
         if (!cancelled) setStatus("synced");
       } catch {
         if (!cancelled) setStatus("error");
@@ -103,12 +118,14 @@ export function SyncEngine() {
     };
 
     const start = async () => {
+      if (!navigator.onLine) return setStatus("offline");
       setStatus("syncing");
       try {
-        const [prefsRes, bmRes, progRes] = await Promise.all([
+        const [prefsRes, bmRes, progRes, learnRes] = await Promise.all([
           sb.from("preferences").select("settings,language,adaptive_mode,updated_at").eq("user_id", userId).maybeSingle(),
           sb.from("bookmarks").select("surah,ayah,created_at").eq("user_id", userId),
           sb.from("reading_progress").select("surah,last_ayah,updated_at").eq("user_id", userId),
+          sb.from("learning_progress").select("lesson_id,status,completed_at").eq("user_id", userId),
         ]);
         if (prefsRes.error || bmRes.error || progRes.error) throw new Error("fetch failed");
         if (cancelled) return;
@@ -122,6 +139,7 @@ export function SyncEngine() {
           replacePrefs(sanitizePrefs({ ...remote.settings, lang: remote.language, mode: remote.adaptive_mode, onboarded: true }));
           writeMarker({ userId, prefsPushedAt: remoteAt });
         }
+        if (!learnRes.error) learnStore.replace(mergeLearn(learnStore.get(), learnRes.data ?? []));
         replaceReading(mergeReading(getReading(), (bmRes.data ?? []) as RemoteBookmark[], (progRes.data ?? []) as RemoteProgress[]));
         applying = false;
         await push();
@@ -132,13 +150,23 @@ export function SyncEngine() {
     };
 
     void start();
+    // Changes made offline stay on the device; when the connection returns, pull, merge
+    // (bookmarks by union with tracked deletions, progress newest-wins) and push again.
+    const onOnline = () => void start();
+    const onOffline = () => setStatus("offline");
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
     const un1 = subscribePrefs(schedule);
     const un2 = subscribeReading(schedule);
+    const un3 = learnStore.subscribe(schedule);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
       un1();
       un2();
+      un3();
     };
   }, [userId]);
 

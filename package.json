@@ -15,6 +15,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
     "@supabase/supabase-js": "^2.120.0",
+    "adhan": "^4.4.6",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

@@ -69,7 +69,7 @@ export function AudioDock({
         )}
         <section
           aria-label={t.reader.recitationControls}
-          className="rounded-3xl border border-line bg-card/95 p-3 shadow-soft backdrop-blur"
+          className="rounded-3xl glass/95 p-3 shadow-soft backdrop-blur"
         >
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-2">

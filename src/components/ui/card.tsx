@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 
-export function Card({ className = "", ...props }: ComponentProps<"div">) {
-  return <div className={`rounded-3xl border border-line bg-card shadow-soft ${className}`} {...props} />;
+/** Floating glass card. `interactive` adds the gentle hover lift. */
+export function Card({ className = "", interactive = false, ...props }: ComponentProps<"div"> & { interactive?: boolean }) {
+  return <div className={`glass rounded-3xl ${interactive ? "lift" : ""} ${className}`} {...props} />;
 }

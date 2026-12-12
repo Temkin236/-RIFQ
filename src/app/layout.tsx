@@ -7,6 +7,8 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { PREFS_SCRIPT } from "@/lib/prefs/script";
 import { SyncEngine } from "@/lib/sync/engine";
+import { OfflineBanner } from "@/components/offline/offline-banner";
+import { ServiceWorkerRegister } from "@/components/offline/sw-register";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -24,8 +26,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbf8f1" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f1714" },
+    { media: "(prefers-color-scheme: light)", color: "#f8f5ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#071d19" },
   ],
 };
 
@@ -42,15 +44,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">
+        <div className="ambient" aria-hidden="true" />
         <PrefsSync />
         <SyncEngine />
         <SkipLink />
         <SiteHeader />
+        <OfflineBanner />
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
           {children}
         </main>
         <SiteFooter />
         <Announcer />
+        <ServiceWorkerRegister />
       </body>
     </html>
   );
