@@ -6,6 +6,8 @@ import { sanitizePrefs } from "@/lib/prefs/types";
 import { getReading, replaceReading, subscribeReading } from "@/lib/quran/reading-store";
 import { learnStore, mergeLearn } from "@/lib/learn/store";
 import { mergeReading, removedBookmarks, toRemote, type RemoteBookmark, type RemoteProgress } from "./merge";
+import { gardenStore } from "@/lib/garden/store";
+import { pullGarden, pushGarden } from "./garden-sync";
 import { getSupabase, useSession } from "./supabase";
 
 export type SyncStatus = "off" | "syncing" | "synced" | "error" | "offline";
@@ -55,6 +57,13 @@ export function SyncEngine() {
     let cancelled = false;
     let applying = false;
     let timer: number | undefined;
+    // Garden changes that need pushing (sync bookkeeping itself must not trigger another push).
+    const gardenSignature = () => {
+      const g = gardenStore.get();
+      const synced = new Set(g.synced);
+      return JSON.stringify([g.events.filter((e) => !synced.has(e.id)).length, g.goals, g.pauses, g.settings]);
+    };
+    let gardenSent = "";
 
     const pushPrefs = async () => {
       const p = getPrefs();
@@ -104,7 +113,9 @@ export function SyncEngine() {
       if (!navigator.onLine) return setStatus("offline");
       setStatus("syncing");
       try {
-        await Promise.all([pushPrefs(), pushReading(), pushLearning()]);
+        gardenSent = gardenSignature();
+        await Promise.all([pushPrefs(), pushReading(), pushLearning(), pushGarden(sb, userId)]);
+        gardenSent = gardenSignature();
         if (!cancelled) setStatus("synced");
       } catch {
         if (!cancelled) setStatus("error");
@@ -141,6 +152,7 @@ export function SyncEngine() {
         }
         if (!learnRes.error) learnStore.replace(mergeLearn(learnStore.get(), learnRes.data ?? []));
         replaceReading(mergeReading(getReading(), (bmRes.data ?? []) as RemoteBookmark[], (progRes.data ?? []) as RemoteProgress[]));
+        await pullGarden(sb, userId);
         applying = false;
         await push();
       } catch {
@@ -159,6 +171,9 @@ export function SyncEngine() {
     const un1 = subscribePrefs(schedule);
     const un2 = subscribeReading(schedule);
     const un3 = learnStore.subscribe(schedule);
+    const un4 = gardenStore.subscribe(() => {
+      if (gardenSignature() !== gardenSent) schedule();
+    });
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
@@ -167,6 +182,7 @@ export function SyncEngine() {
       un1();
       un2();
       un3();
+      un4();
     };
   }, [userId]);
 
