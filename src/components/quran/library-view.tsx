@@ -9,7 +9,8 @@ import { fmt, formatNumber } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
 import { surahName } from "@/lib/quran/meta";
 import { useReading } from "@/lib/quran/reading-store";
-import { normalizeDigits } from "@/lib/quran/refs";
+import { PASSAGES } from "@/lib/quran/passages";
+import { normalizeDigits, parseRef } from "@/lib/quran/refs";
 import { normalizeArabic } from "@/lib/quran/text";
 import type { JuzRange, SurahMeta } from "@/lib/quran/types";
 
@@ -38,6 +39,17 @@ export function LibraryView({ surahs, juz }: { surahs: SurahMeta[]; juz: JuzRang
         simplify(s.nameAr).includes(needle),
     );
   }, [q, surahs]);
+
+  // "2:255" jumps straight to a verse; well-known passage names ("Ayat al-Kursi") find their verse.
+  const verseHits = useMemo(() => {
+    const raw = q.trim();
+    if (!raw) return [];
+    const direct = parseRef(raw);
+    if (direct) return [{ s: direct.surah, a: direct.ayah }];
+    const needle = simplify(raw);
+    if (needle.length < 3) return [];
+    return PASSAGES.filter((p) => p.names.some((n) => simplify(n).includes(needle) || needle.includes(simplify(n)))).map(({ s, a }) => ({ s, a }));
+  }, [q]);
 
   const last = reading.last ? surahs[reading.last.s - 1] : null;
   const ref = (c: number, v: number) => `${surahName(surahs[c - 1], lang)} ${c}:${v}`;
@@ -82,7 +94,7 @@ export function LibraryView({ surahs, juz }: { surahs: SurahMeta[]; juz: JuzRang
         </div>
         <div className="md:w-80">
           <Segmented
-            label={t.library.title}
+            label={t.library.browseBy}
             hideLabel
             value={tab}
             onChange={setTab}
@@ -94,8 +106,30 @@ export function LibraryView({ surahs, juz }: { surahs: SurahMeta[]; juz: JuzRang
         </div>
       </div>
       <p id={`${filterId}-count`} className="sr-only" aria-live="polite">
-        {q ? fmt(t.library.resultsCount, { n: filtered.length }) : ""}
+        {!q ? "" : [filtered.length || !verseHits.length ? fmt(t.library.resultsCount, { n: filtered.length }) : "", verseHits.length ? fmt(t.library.versesFound, { n: verseHits.length }) : ""].filter(Boolean).join(" ")}
       </p>
+
+      {verseHits.length > 0 && tab === "surah" && (
+        <section aria-labelledby="verse-hits" className="mt-8">
+          <h2 id="verse-hits" className="text-lg font-semibold">
+            {t.library.goToVerse}
+          </h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {verseHits.map((h) => (
+              <li key={`${h.s}:${h.a}`}>
+                <Link
+                  href={`/quran/${h.s}?ayah=${h.a}`}
+                  className="inline-flex min-h-target items-center gap-2 rounded-full border-2 border-brand bg-card px-4 font-semibold hover:bg-brand-soft"
+                  data-testid="verse-hit"
+                >
+                  {ref(h.s, h.a)}
+                  <IconArrow size={16} className="rtl:-scale-x-100" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {reading.bookmarks.length > 0 && tab === "surah" && !q && (
         <section aria-labelledby="bm-title" className="secondary-ui mt-8">
@@ -164,7 +198,7 @@ export function LibraryView({ surahs, juz }: { surahs: SurahMeta[]; juz: JuzRang
               );
             })}
           </ol>
-        ) : (
+        ) : verseHits.length ? null : (
           <p className="mt-10 rounded-2xl border border-dashed border-line-strong p-10 text-center text-lg text-muted">
             {fmt(t.library.noResults, { q })}
           </p>
