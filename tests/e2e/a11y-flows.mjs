@@ -336,7 +336,7 @@ try {
     await page.goto(BASE + "/community/moderate");
     check("unsaved pages show the offline page", ((await page.locator("h1").first().textContent()) ?? "").includes("You're offline"));
     await page.goto(BASE + "/companion");
-    check("companion explains it needs a connection", await page.getByTestId("companion-offline").isVisible().catch(() => false));
+    check("companion explains it needs a connection", await page.getByTestId("companion-offline").waitFor({ timeout: 8000 }).then(() => true, () => false));
     await ctx.setOffline(false);
     await ctx.close();
   }
@@ -472,6 +472,98 @@ try {
       check(`${label} shows no WebGL scene`, (await n.page.locator("[data-scene]").count()) === 0);
       await n.ctx.close();
     }
+  }
+
+  // 16. Demo journeys for the competition scenarios.
+  {
+    // Scenario A: a blind user, keyboard only, Listen mode.
+    const { ctx, page, errors } = await newPage(browser, { lang: "en", mode: "listen", focusView: true, announce: true, largeTargets: true, readAloudAnswers: false });
+    await page.goto(BASE + "/quran", { waitUntil: "networkidle" });
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter"); // skip link
+    await page.getByLabel("Find a surah").focus();
+    await page.keyboard.type("ayat al kursi");
+    const live = await page.locator("main [aria-live='polite']").first().textContent();
+    check("A: passage names are found by search and announced", live?.includes("1 verses found") ?? false, live ?? "");
+    let focused = null;
+    for (let i = 0; i < 8 && focused !== "/quran/2?ayah=255"; i++) {
+      await page.keyboard.press("Tab");
+      focused = await page.evaluate(() => document.activeElement?.getAttribute("href"));
+    }
+    check("A: keyboard reaches the verse result", focused === "/quran/2?ayah=255", focused ?? "none");
+    await page.goto(BASE + "/quran/2?ayah=255", { waitUntil: "networkidle" });
+    check("A: the verse opens in one-verse focus", (await page.locator("main article").count()) === 1 && (await page.locator("main article h2").first().getAttribute("id")) === "ayah-2-255");
+    await page.click("button[aria-label='Play recitation']");
+    check("A: recitation plays", await page.waitForSelector("button[aria-label='Pause recitation']", { timeout: 5000 }).then(() => true, () => false));
+    const said = await page.locator("[aria-live]").allTextContents();
+    check("A: playback is announced to screen readers", said.some((x) => /playing|verse 255/i.test(x)), said.filter(Boolean).join(" | ").slice(0, 120));
+    await page.click("button[aria-label='Pause recitation']");
+    await page.getByRole("link", { name: "Ask about this verse" }).first().click();
+    await page.waitForURL(/companion\?ref=2:255/);
+    await page.getByLabel("Your question").fill("What does this verse teach about Allah's knowledge?");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("article[aria-busy='false'] li[id*='-S1']", { timeout: 60000 });
+    check("A: the companion answers with verse references", ((await page.locator("li[id*='-S1']").first().textContent()) ?? "").includes("2:255"));
+    check("A: no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
+  }
+  {
+    // Companion errors offer a retry that asks again.
+    const { ctx, page } = await newPage(browser, { lang: "en" });
+    let calls = 0;
+    await page.route("**/api/companion", (route) => (++calls === 1 ? route.fulfill({ status: 502, body: "" }) : route.continue()));
+    await page.goto(BASE + "/companion", { waitUntil: "networkidle" });
+    await page.getByLabel("Your question").fill("What does the Quran say about patience?");
+    await page.keyboard.press("Enter");
+    const retry = page.getByTestId("companion-retry");
+    check("companion shows Try again after an error", await retry.waitFor({ timeout: 10000 }).then(() => true, () => false));
+    await retry.click();
+    check("Try again asks the question again", await page.waitForSelector("article[aria-busy='false'] li[id*='-S1']", { timeout: 60000 }).then(() => true, () => false) && calls === 2 && (await page.getByRole("region", { name: "RIFQ AI Companion" }).getByText("What does the Quran say about patience?", { exact: true }).count()) === 1);
+    await ctx.close();
+  }
+  {
+    // Scenario B: a deaf user in Visual Learning mode (prefs are seeded once, then kept).
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+    await ctx.addInitScript(() => localStorage.getItem("rifq.prefs.v1") || localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true, lang: "en" })));
+    await ctx.route("https://cdn.islamic.network/**", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: WAV }));
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await page.goto(BASE + "/accessibility", { waitUntil: "networkidle" });
+    await page.selectOption("header select >> nth=0", "visual");
+    await page.waitForFunction(() => document.documentElement.dataset.mode === "visual");
+    const prefs = await page.evaluate(() => JSON.parse(localStorage.getItem("rifq.prefs.v1")));
+    check("B: Visual mode turns on captions, visual alerts and transliteration", prefs.captions && prefs.visualAlerts && prefs.transliteration);
+    await page.goto(BASE + "/learn/letters", { waitUntil: "networkidle" });
+    const place = await page.getByTestId("letter-place").first().textContent();
+    check("B: letters say where each sound is made, without audio", !!place && place.length > 5, place ?? "");
+    await page.goto(BASE + "/learn/reading", { waitUntil: "networkidle" });
+    check("B: reading practice does not depend on listening", ((await page.locator("main").textContent()) ?? "").includes("Audio is optional"));
+    check("B: transliteration shows in reading practice", (await page.locator("main p[lang='ar-Latn']").count()) > 0);
+    await page.goto(BASE + "/quran/1", { waitUntil: "networkidle" });
+    await page.click("button[aria-label='Play recitation']");
+    await page.waitForSelector("button[aria-label='Pause recitation']", { timeout: 5000 }).catch(() => {});
+    check("B: recitation shows on-screen captions", await page.getByTestId("caption").isVisible().catch(() => false));
+    await page.click("button[aria-label='Pause recitation']").catch(() => {});
+    check("B: no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
+  }
+  {
+    // Scenario C: a general user's day.
+    const { ctx, page, errors } = await newPage(browser, { lang: "en" });
+    await ctx.addInitScript((loc) => localStorage.setItem("rifq.worship.v1", JSON.stringify({ location: loc })), located);
+    await page.goto(BASE + "/quran/18?ayah=10", { waitUntil: "networkidle" });
+    await page.goto(BASE + "/dashboard", { waitUntil: "networkidle" });
+    check("C: dashboard shows the next prayer", ((await page.getByTestId("dash-next-prayer").textContent()) ?? "").length > 5);
+    check("C: dashboard continues reading where the user stopped", await page.getByText("Al-Kahf, verse 10").first().isVisible());
+    check("C: journey card counts the verses reached", ((await page.getByTestId("journey-card").textContent()) ?? "").includes("10 of 6,236"));
+    await page.getByRole("link", { name: /All prayer times|Open prayer times/ }).first().click();
+    await page.waitForURL(/\/worship$/);
+    await page.goto(BASE + "/worship/qibla", { waitUntil: "networkidle" });
+    check("C: Qibla bearing is shown", ((await page.getByTestId("qibla-bearing").textContent()) ?? "").includes("°"));
+    check("C: no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
   }
 
   // 14. API input validation and safe errors.
