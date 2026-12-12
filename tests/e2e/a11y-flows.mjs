@@ -30,20 +30,24 @@ function silentWav(seconds = 0.4, rate = 8000) {
 }
 const WAV = silentWav();
 
+/** On a build with Supabase configured, signed-out database reads return empty lists, like a fresh project. */
+async function mockSupabase(ctx) {
+  if (!process.env.E2E_SUPABASE_URL) return;
+  await ctx.route(`${process.env.E2E_SUPABASE_URL}/**`, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: route.request().url().includes("/rest/v1/") ? "[]" : "{}" }),
+  );
+}
+
 async function newPage(browser, prefs = {}, viewport = { width: 1280, height: 900 }) {
   const ctx = await browser.newContext({ viewport, reducedMotion: "reduce" });
+  await mockSupabase(ctx);
   await ctx.addInitScript((p) => {
     if (Object.keys(p).length) localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true, ...p }));
   }, prefs);
   await ctx.route("https://cdn.islamic.network/**", (route) =>
     route.fulfill({ status: 200, contentType: "audio/wav", body: WAV }),
   );
-  if (process.env.E2E_SUPABASE_URL) {
-    // Signed-out database reads return empty lists, like a fresh project.
-    await ctx.route(`${process.env.E2E_SUPABASE_URL}/**`, (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: route.request().url().includes("/rest/v1/") ? "[]" : "{}" }),
-    );
-  }
+  await mockSupabase(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -318,6 +322,7 @@ try {
   // 13. Offline: the service worker serves saved pages and the offline page.
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "allow" });
+    await mockSupabase(ctx);
     await ctx.addInitScript(() => localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true, lang: "en" })));
     const page = await ctx.newPage();
     await page.goto(BASE + "/quran", { waitUntil: "networkidle" });
@@ -349,6 +354,7 @@ try {
 
     // Full motion on a desktop.
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
+    await mockSupabase(ctx);
     await ctx.addInitScript(() => localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true })));
     const page = await ctx.newPage();
     const errors = [];
@@ -358,9 +364,13 @@ try {
     check("landing hero renders a WebGL scene", await ready(page, "sanctuary"));
     const [hero] = await scenes(page);
     check("hero scene is drawn by Three.js", !!hero && hero.renderer?.startsWith("three.js r") && (await page.evaluate(() => typeof window.__THREE__ === "string")), JSON.stringify(hero));
-    check("hero scene issues real draw calls", hero?.calls > 10 && hero?.tris > 5000, `${hero?.calls} calls, ${hero?.tris} triangles`);
+    check("hero scene issues real draw calls", hero?.calls > 10 && hero?.tris > 3000, `${hero?.calls} calls, ${hero?.tris} triangles`);
     check("hero canvas holds a WebGL context (not CSS)", await page.$eval('[data-scene="sanctuary"] canvas', (c) => !!(c.getContext("webgl2") || c.getContext("webgl"))));
-    check("hero animates when motion is allowed", hero?.loop === "always");
+    check("hero animates when motion is allowed", hero?.loop === "always", hero?.loop);
+    // This browser renders WebGL in software (SwiftShader): it must get the light scene.
+    check("software WebGL gets the light scene", hero?.tier === "low", hero?.tier);
+    const still = await page.waitForSelector('[data-scene="sanctuary"][data-slow="true"][data-frameloop="demand"]', { timeout: 15000 }).then(() => true, () => false);
+    check("a device too slow to animate gets a still scene", still);
     const png = await page.locator('[data-scene="sanctuary"] canvas').screenshot();
     check("hero canvas shows a detailed image", png.length > 60_000, `${Math.round(png.length / 1024)} KB`);
     writeFileSync(`${SHOTS}/webgl-hero.png`, await page.screenshot());
@@ -415,6 +425,7 @@ try {
   {
     // Phones get the lighter scene and no horizontal scroll.
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "no-preference" });
+    await mockSupabase(ctx);
     await ctx.addInitScript(() => localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true })));
     const page = await ctx.newPage();
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
@@ -455,6 +466,7 @@ try {
   {
     // The 3D setting turns decorative scenes off; Simple mode and high contrast do too.
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+    await mockSupabase(ctx);
     await ctx.addInitScript(() => localStorage.getItem("rifq.prefs.v1") || localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true })));
     const page = await ctx.newPage();
     await page.goto(BASE + "/accessibility", { waitUntil: "networkidle" });
@@ -524,6 +536,7 @@ try {
   {
     // Scenario B: a deaf user in Visual Learning mode (prefs are seeded once, then kept).
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+    await mockSupabase(ctx);
     await ctx.addInitScript(() => localStorage.getItem("rifq.prefs.v1") || localStorage.setItem("rifq.prefs.v1", JSON.stringify({ onboarded: true, lang: "en" })));
     await ctx.route("https://cdn.islamic.network/**", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: WAV }));
     const page = await ctx.newPage();
