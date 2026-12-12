@@ -12,6 +12,12 @@ const SHELL = [
   "/worship/tasbih",
   "/worship/adhkar",
   "/learn",
+  "/learn/letters",
+  "/learn/harakat",
+  "/learn/reading",
+  "/learn/tajweed",
+  "/companion",
+  "/community",
   "/accessibility",
   "/profile",
   "/manifest.webmanifest",
@@ -68,9 +74,9 @@ self.addEventListener("message", (event) => {
             await cachePage(url);
             ok++;
           } catch {}
-          port && port.postMessage({ type: "progress", done: ok, url });
+          if (port) port.postMessage({ type: "progress", done: ok, url });
         }
-        port && port.postMessage({ type: "done", done: ok });
+        if (port) port.postMessage({ type: "done", done: ok });
       })(),
     );
   }

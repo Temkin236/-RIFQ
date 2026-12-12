@@ -58,8 +58,8 @@ export function AyahCard({
       aria-labelledby={headingId}
       aria-current={current ? "true" : undefined}
       onFocus={onSelect}
-      className={`rounded-3xl border-2 bg-card shadow-soft transition-colors ${
-        active ? "border-brand ring-4 ring-brand/15" : current ? "border-accent/70" : "border-line"
+      className={`glass rounded-3xl border-2 transition-[border-color,box-shadow] ${
+        active ? "!border-brand shadow-[var(--shadow-lift)] ring-4 ring-brand/15" : current ? "!border-accent/70" : "!border-line"
       } ${large ? "p-6 sm:p-10" : "p-5 sm:p-7"}`}
     >
       <div className="flex items-center justify-between gap-3">

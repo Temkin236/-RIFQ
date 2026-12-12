@@ -149,7 +149,7 @@ export function MessageView({
   };
 
   return (
-    <article aria-busy={streaming} className="rounded-3xl rounded-ss-md border border-line bg-card p-5 shadow-soft sm:p-6">
+    <article aria-busy={streaming} className="glass relative rounded-3xl rounded-ss-md border-s-4 !border-s-accent p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold text-brand">{t.companion.assistant}</h3>
         {message.content && !streaming && (

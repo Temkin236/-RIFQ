@@ -68,7 +68,7 @@ export function SiteHeader() {
                 <Link
                   href={l.href}
                   aria-current={isActive(l.href) ? "page" : undefined}
-                  className={`relative inline-flex min-h-target items-center rounded-xl px-3 font-semibold transition-colors ${
+                  className={`relative inline-flex min-h-target items-center whitespace-nowrap rounded-xl px-2.5 font-semibold transition-colors ${
                     isActive(l.href) ? "text-brand after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-accent" : "text-fg hover:bg-surface-2"
                   }`}
                 >
@@ -79,7 +79,7 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <div className="ms-auto flex items-center gap-2">
+        <div className="ms-auto flex shrink-0 items-center gap-2">
           <Link
             href="/accessibility"
             aria-current={pathname === "/accessibility" ? "page" : undefined}
@@ -105,7 +105,7 @@ export function SiteHeader() {
           <Link
             href={session || !getSupabase() ? "/profile" : "/auth/sign-in"}
             aria-current={pathname === "/profile" || pathname === "/auth/sign-in" ? "page" : undefined}
-            className="hidden min-h-target items-center rounded-xl border border-line px-3 font-semibold text-fg hover:bg-surface-2 lg:inline-flex"
+            className="hidden min-h-target items-center whitespace-nowrap rounded-xl border border-line px-3 font-semibold text-fg hover:bg-surface-2 lg:inline-flex"
           >
             {session || !getSupabase() ? t.nav.profile : t.nav.signIn}
           </Link>
@@ -231,7 +231,7 @@ function HeaderSelect({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-target w-full cursor-pointer rounded-xl border border-line bg-card px-3 font-semibold text-fg hover:border-brand"
+        className={`min-h-target cursor-pointer rounded-xl border border-line bg-card px-3 font-semibold text-fg hover:border-brand ${showLabel ? "w-full" : "w-auto"}`}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value} lang={o.lang}>
