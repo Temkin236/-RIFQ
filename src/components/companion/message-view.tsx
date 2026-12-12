@@ -114,6 +114,7 @@ export function MessageView({
   streaming,
   speaking,
   onReadAloud,
+  onRetry,
 }: {
   message: ChatMessage;
   answerLang: Lang;
@@ -121,6 +122,7 @@ export function MessageView({
   streaming: boolean;
   speaking: boolean;
   onReadAloud: () => void;
+  onRetry?: () => void;
 }) {
   const { t } = useI18n();
 
@@ -180,6 +182,16 @@ export function MessageView({
         <p role={message.notice === "ai_unconfigured" ? undefined : "alert"} className={`mt-2 rounded-2xl px-4 py-3 text-sm font-semibold ${message.notice === "ai_unconfigured" ? "bg-surface-2 text-fg" : "bg-danger-soft text-danger"}`}>
           {notices[message.notice]}
         </p>
+      )}
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="press mt-3 inline-flex min-h-target items-center gap-2 rounded-xl border-2 border-brand px-4 font-semibold text-brand hover:bg-brand-soft"
+          data-testid="companion-retry"
+        >
+          {t.common.retry}
+        </button>
       )}
 
       {message.content && (
