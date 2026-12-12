@@ -579,6 +579,60 @@ try {
     await ctx.close();
   }
 
+  // 17. Quran Foundation tafsir and hadith (against the local mock when E2E_QF is set).
+  {
+    const status = await (await fetch(BASE + "/api/quran/study?kind=status")).json();
+    const bad = await fetch(BASE + "/api/quran/study?kind=tafsir&ref=115:1");
+    check("Study API rejects verses that do not exist", bad.status === 400);
+    const { ctx, page, errors } = await newPage(browser, { mode: "standard" });
+    await page.goto(BASE + "/quran/1", { waitUntil: "networkidle" });
+    if (!process.env.E2E_QF) {
+      check("Study: without credentials the API says unconfigured", status.status === "unconfigured");
+      check("Study: without credentials no tafsir button is shown", (await page.getByTestId("study-toggle").count()) === 0);
+    } else {
+      check("Study: with credentials the API says ok", status.status === "ok");
+      const toggle = page.getByRole("button", { name: "Tafsir and hadith for verse 1:1" });
+      check("Study: button has a name that includes its visible text", await toggle.isVisible());
+      await toggle.focus();
+      await page.keyboard.press("Enter");
+      check("Study: button reports expanded", (await toggle.getAttribute("aria-expanded")) === "true");
+      const panel = page.getByTestId("study-panel").first();
+      await panel.getByTestId("study-tafsir").waitFor();
+      const tafsirText = (await panel.getByTestId("study-tafsir").textContent()) ?? "";
+      check("Study: tafsir text from the API is shown", tafsirText.includes("Commentary fixture for 1:1 & nothing else."));
+      check("Study: tafsir names its source and author", tafsirText.includes("Test Tafsir A") && tafsirText.includes("Test Author"));
+      check("Study: upstream markup and scripts never run", (await page.evaluate(() => window.__pwned)) === undefined && (await panel.locator("script, h2").count()) === 0);
+      await panel.getByTestId("study-hadith").waitFor();
+      const h = (await panel.getByTestId("study-hadith").textContent()) ?? "";
+      check("Study: hadith shows collection, number and grade", h.includes("testcollection, hadith 42") && h.includes("Fixture grade (Nobody)"));
+      check("Study: attribution is shown", ((await panel.getByTestId("study-source").textContent()) ?? "").includes("Quran Foundation"));
+      await panel.getByLabel("Choose a tafsir").selectOption("902");
+      await page.getByText("TEST FIXTURE 902").waitFor();
+      check("Study: choosing another tafsir loads it", await page.getByText("TEST FIXTURE 902").isVisible());
+      await axe(page, "Study panel");
+
+      // Failure state with a working retry (the mock fails verse 1:2 first).
+      await page.getByRole("button", { name: "Tafsir and hadith for verse 1:2" }).click();
+      const alert = page.getByRole("alert").filter({ hasText: "could not be loaded" });
+      await alert.waitFor({ timeout: 15000 });
+      check("Study: a failed load says so", await alert.isVisible());
+      await alert.getByRole("button", { name: "Try again" }).click();
+      await page.getByText("HADITH FIXTURE for 1:2.").waitFor({ timeout: 15000 });
+      check("Study: Try again recovers", await page.getByText("HADITH FIXTURE for 1:2.").isVisible());
+
+      // Empty state.
+      await page.getByRole("button", { name: "Tafsir and hadith for verse 1:3" }).click();
+      const p3 = page.getByTestId("study-panel").nth(2);
+      await p3.getByText("Nothing was found for this verse.").waitFor();
+      check("Study: empty hadith result is stated plainly", await p3.getByText("Nothing was found for this verse.").isVisible());
+      await page.screenshot({ path: `${SHOTS}/study-panel.png`, fullPage: false });
+      // The deliberate upstream failure for verse 1:2 is logged by the browser as a 502; nothing else may be.
+      const unexpected = errors.filter((e) => !e.includes("502"));
+      check("Study: no unexpected console errors", unexpected.length === 0, unexpected.slice(0, 3).join(" | "));
+    }
+    await ctx.close();
+  }
+
   // 14. API input validation and safe errors.
   {
     const bad = await fetch(BASE + "/api/companion", { method: "POST", body: "{" , headers: { "content-type": "application/json" } });
