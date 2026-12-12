@@ -120,15 +120,15 @@ export function JourneyCard() {
         </div>
         <dl className="grid gap-3 sm:grid-cols-2">
           {rows.map((r, i) => (
-            <div key={r.key} className="flex gap-3 rounded-2xl bg-surface-2 p-4">
-              <span className="mt-1.5 size-3 shrink-0 rounded-full" style={{ background: rings[i].color }} aria-hidden="true" />
-              <div>
-                <dt className="text-sm text-muted">{r.label}</dt>
-                <dd className="font-semibold">
-                  {r.value}
-                  {r.note && <span className="mt-1 block text-xs font-normal text-muted">{r.note}</span>}
-                </dd>
-              </div>
+            <div key={r.key} className="rounded-2xl bg-surface-2 p-4">
+              <dt className="flex items-center gap-2 text-sm text-muted">
+                <span className="size-3 shrink-0 rounded-full" style={{ background: rings[i].color }} aria-hidden="true" />
+                {r.label}
+              </dt>
+              <dd className="mt-1 font-semibold">
+                {r.value}
+                {r.note && <span className="mt-1 block text-xs font-normal text-muted">{r.note}</span>}
+              </dd>
             </div>
           ))}
         </dl>
