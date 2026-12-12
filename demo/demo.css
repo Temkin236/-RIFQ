@@ -1,0 +1,9 @@
+/* next/font variables, served from Google Fonts in the demo. */
+:root {
+  --font-inter: "Inter";
+  --font-fraunces: "Fraunces";
+  --font-amiri-quran: "Amiri Quran";
+  --font-naskh: "Noto Naskh Arabic";
+  --font-ethiopic: "Noto Sans Ethiopic";
+}
+#root { display: flex; min-height: 100vh; flex-direction: column; }
