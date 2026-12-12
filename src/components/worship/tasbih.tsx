@@ -7,7 +7,9 @@ import { Card } from "@/components/ui/card";
 import { IconUndo } from "@/components/ui/icons";
 import { fmt, formatNumber } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
-import { usePrefs } from "@/lib/prefs/store";
+import { useIsDark, usePrefs } from "@/lib/prefs/store";
+import { Beads3D } from "@/components/three/lazy";
+import { use3D } from "@/lib/three/use-3d";
 import { TASBIH_PHRASES } from "@/lib/worship/adhkar";
 import { setWorship, useWorship } from "@/lib/worship/store";
 
@@ -27,6 +29,8 @@ export function TasbihView() {
   const [confirming, setConfirming] = useState(false);
   const [pulse, setPulse] = useState(0);
   const id = useId();
+  const s3 = use3D();
+  const dark = useIsDark();
   const phrase = TASBIH_PHRASES[tasbih.phrase] ?? TASBIH_PHRASES[0];
   const pct = Math.min(1, tasbih.count / tasbih.target);
 
@@ -65,7 +69,7 @@ export function TasbihView() {
 
   return (
     <div className="mt-10 grid gap-6 lg:grid-cols-[1.2fr_1fr]" onKeyDown={onKey}>
-      <Card className="flex flex-col items-center p-6 text-center sm:p-10">
+      <Card className="flex flex-col items-center overflow-hidden p-6 text-center sm:p-10">
         <p lang="ar" dir="rtl" className="font-quran text-4xl leading-loose text-fg sm:text-5xl">
           {phrase.ar}
         </p>
@@ -73,14 +77,27 @@ export function TasbihView() {
           {phrase.tr} · {phrase.en}
         </p>
 
+        <div className={`relative ${s3.ready ? "my-12" : "mt-8"}`} data-mode={s3.ready ? "webgl" : "static"} data-testid="tasbih-stage">
+        {s3.active && (
+          <Beads3D
+            count={tasbih.count}
+            target={tasbih.target}
+            dark={dark}
+            tier={s3.tier}
+            reduced={s3.reduced}
+            onReady={s3.onReady}
+            onFail={s3.onFail}
+            className={`pointer-events-none absolute -inset-12 transition-opacity duration-500 sm:-inset-14 ${s3.ready ? "opacity-100" : "opacity-0"}`}
+          />
+        )}
         <button
           type="button"
           onClick={() => add(1)}
           aria-describedby={`${id}-hint`}
-          className="press group relative mt-8 aspect-square w-64 max-w-full rounded-full sm:w-72"
+          className="press group relative aspect-square w-64 max-w-full rounded-full sm:w-72"
           data-testid="tasbih-button"
         >
-          <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
+          <svg viewBox="0 0 100 100" className={`absolute inset-0 -rotate-90 ${s3.ready ? "invisible" : ""}`} aria-hidden="true">
             <circle cx="50" cy="50" r={R} fill="none" stroke="var(--border)" strokeWidth="4" />
             <circle
               cx="50"
@@ -110,6 +127,7 @@ export function TasbihView() {
             </span>
           </span>
         </button>
+        </div>
         <p id={`${id}-hint`} className="mt-4 text-sm text-muted">
           {T.tapHint}
         </p>

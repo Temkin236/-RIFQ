@@ -18,6 +18,7 @@ type ToggleKey =
   | "voiceCommands"
   | "autoAdvance"
   | "simplified"
+  | "effects3d"
   | "focusView"
   | "plainLanguage";
 
@@ -89,6 +90,7 @@ export function SettingsPanels() {
         {toggle("simplified")}
         {toggle("focusView")}
         {toggle("plainLanguage")}
+        {toggle("effects3d")}
         <Segmented
           label={s.spacing.label}
           description={s.spacing.desc}

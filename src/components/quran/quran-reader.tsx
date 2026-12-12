@@ -1,5 +1,6 @@
 "use client";
 
+import { HeaderOrnaments } from "@/components/three/header-ornaments";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -172,6 +173,7 @@ export function QuranReader({
       {/* Surah header */}
       <header data-theme="dark" className="hero-stage-bg relative isolate overflow-hidden rounded-[2rem] px-6 py-10 text-center text-fg shadow-[var(--shadow-lift)] sm:px-10">
         <div className="girih absolute inset-0 -z-10 opacity-70" aria-hidden="true" />
+        <HeaderOrnaments />
         <svg className="decorative pointer-events-none absolute inset-x-0 top-0 mx-auto h-full w-full max-w-xl opacity-40" viewBox="0 0 400 300" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
           <path d="M40 300V130C40 70 110 24 200 8c90 16 160 62 160 122v170" fill="none" stroke="#d6b46a" strokeWidth="1" />
           <path d="M60 300V136C60 84 122 44 200 30c78 14 140 54 140 106v164" fill="none" stroke="#d6b46a" strokeOpacity="0.5" strokeWidth="0.6" />

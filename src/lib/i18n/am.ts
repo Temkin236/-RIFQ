@@ -1,3 +1,4 @@
+import { scenesAm } from "./ext/scenes";
 import { homeAm } from "./ext/home";
 import { communityAm } from "./ext/community";
 import { learnAm } from "./ext/learn";
@@ -232,6 +233,7 @@ const am: Dictionary = {
       voiceCommands: { label: "የድምፅ ትዕዛዞች", desc: "በሚደገፍበት ቦታ የቁርኣን አንባቢውን በንግግር ይቆጣጠሩ።" },
       readAloudAnswers: { label: "መልሶችን ጮክ ብሎ አንብብ", desc: "የAI አጋዡ የመሣሪያዎን ድምፆች ተጠቅሞ መልሶቹን ይናገራል።" },
       simplified: { label: "ቀላል ገጽታ", desc: "ጌጦችን እና ሁለተኛ ደረጃ አማራጮችን ይደብቃል።" },
+      effects3d: { label: "ባለ 3D ትዕይንቶች", desc: "የጌጥ ባለ 3D ምስሎችን ያሳያል። ለቋሚ ምስሎች፣ ለአነስተኛ ባትሪ አጠቃቀም እና ለአነስተኛ እንቅስቃሴ ያጥፉት።" },
       focusView: { label: "በአንድ ጊዜ አንድ አንቀጽ", desc: "አንድ አንቀጽ ከግልጽ የቀጣይ እና የቀዳሚ አዝራሮች ጋር ያሳያል።" },
       plainLanguage: { label: "በቀላል ቋንቋ ማብራሪያ", desc: "የAI አጋዡ አጫጭር ዓረፍተ ነገሮችን እና የዕለት ተዕለት ቃላትን ይጠቀማል።" },
       spacing: { label: "የጽሑፍ ክፍተት", desc: "በመስመሮች፣ በፊደላት እና በቃላት መካከል ተጨማሪ ክፍተት።" },
@@ -361,6 +363,7 @@ const am: Dictionary = {
   learn: learnAm,
   community: communityAm,
   home: homeAm,
+  scenes: scenesAm,
   footer: {
     explore: "ይዳስሱ",
     mission: "ሪፍቅ ማለት ደግነት እና ገርነት ማለት ነው። ሁሉንም ችሎታ የሚቀበል ኢስላማዊ ቴክኖሎጂ እንገነባለን።",

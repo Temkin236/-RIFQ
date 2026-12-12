@@ -1,3 +1,4 @@
+import { scenesEn } from "./ext/scenes";
 import { homeEn } from "./ext/home";
 import { communityEn } from "./ext/community";
 import { learnEn } from "./ext/learn";
@@ -234,6 +235,7 @@ const en = {
       voiceCommands: { label: "Voice commands", desc: "Control the Quran reader by speaking, where supported." },
       readAloudAnswers: { label: "Read answers aloud", desc: "The AI Companion speaks its answers using your device's voices." },
       simplified: { label: "Simplified interface", desc: "Hides decoration and secondary options." },
+      effects3d: { label: "3D scenes", desc: "Shows decorative 3D artwork. Turn off for still images, less battery use and less motion." },
       focusView: { label: "One verse at a time", desc: "Shows a single verse with clear next and previous buttons." },
       plainLanguage: { label: "Plain-language explanations", desc: "The AI Companion uses short sentences and everyday words." },
       spacing: { label: "Text spacing", desc: "More space between lines, letters and words." },
@@ -363,6 +365,7 @@ const en = {
   learn: learnEn,
   community: communityEn,
   home: homeEn,
+  scenes: scenesEn,
   footer: {
     explore: "Explore",
     mission: "RIFQ means kindness and gentleness. We build Islamic technology that welcomes every ability.",
