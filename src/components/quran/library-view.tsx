@@ -2,7 +2,7 @@
 
 import { OfflineQuran } from "@/components/offline/offline-quran";
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Segmented } from "@/components/ui/controls";
 import { IconArrow, IconBookmark } from "@/components/ui/icons";
 import { fmt, formatNumber } from "@/lib/i18n";
@@ -131,6 +131,8 @@ export function LibraryView({ surahs, juz }: { surahs: SurahMeta[]; juz: JuzRang
         </section>
       )}
 
+      {tab === "surah" && <ContentHits query={q} skip={!!parseRef(q.trim())} surahs={surahs} />}
+
       {reading.bookmarks.length > 0 && tab === "surah" && !q && (
         <section aria-labelledby="bm-title" className="secondary-ui mt-8">
           <h2 id="bm-title" className="flex items-center gap-2 text-lg font-semibold">
@@ -224,5 +226,73 @@ export function LibraryView({ surahs, juz }: { surahs: SurahMeta[]; juz: JuzRang
         <OfflineQuran />
       </div>
     </div>
+  );
+}
+
+type ContentHit = { s: number; a: number; en: string; am: string };
+type ContentState = { q: string; status: "loading" | "ok" | "error"; hits: ContentHit[] };
+
+/** Searches the words of the verses and their attributed translations (server-side index). */
+function ContentHits({ query, skip, surahs }: { query: string; skip: boolean; surahs: SurahMeta[] }) {
+  const { t, lang } = useI18n();
+  const q = query.trim();
+  const active = !skip && q.length >= 3;
+  const [state, setState] = useState<ContentState | null>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      setState({ q, status: "loading", hits: [] });
+      fetch(`/api/quran/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((d: { hits: ContentHit[] }) => setState({ q, status: "ok", hits: d.hits }))
+        .catch((e: unknown) => {
+          if ((e as Error)?.name !== "AbortError") setState({ q, status: "error", hits: [] });
+        });
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [active, q]);
+
+  if (!active || !state || state.q !== q) return null;
+  const useAm = lang === "am";
+  return (
+    <section aria-labelledby="content-hits" className="mt-8" data-testid="content-hits">
+      <h2 id="content-hits" className="text-lg font-semibold">
+        {fmt(t.about.contentHits, { q })}
+      </h2>
+      <p className="sr-only" aria-live="polite">
+        {state.status === "loading" ? t.about.contentSearching : state.status === "error" ? t.about.contentError : state.hits.length ? fmt(t.library.versesFound, { n: state.hits.length }) : t.about.contentNone}
+      </p>
+      {state.status === "loading" && <p className="mt-3 text-muted">{t.about.contentSearching}</p>}
+      {state.status === "error" && <p className="mt-3 text-danger">{t.about.contentError}</p>}
+      {state.status === "ok" && !state.hits.length && <p className="mt-3 text-muted">{t.about.contentNone}</p>}
+      {state.status === "ok" && state.hits.length > 0 && (
+        <>
+          <ul className="mt-3 grid gap-2 md:grid-cols-2">
+            {state.hits.map((h) => (
+              <li key={`${h.s}:${h.a}`}>
+                <Link
+                  href={`/quran/${h.s}?ayah=${h.a}`}
+                  className="block rounded-2xl border border-line bg-card p-4 hover:border-brand"
+                  data-testid="content-hit"
+                >
+                  <span className="block text-sm font-semibold text-accent-ink">
+                    {surahName(surahs[h.s - 1], lang)} {h.s}:{h.a}
+                  </span>
+                  <span lang={useAm ? "am" : "en"} className="mt-1 line-clamp-3 block">
+                    {useAm ? h.am : h.en}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted">{useAm ? t.reader.sourceAm : t.reader.sourceEn}</p>
+        </>
+      )}
+    </section>
   );
 }
