@@ -505,3 +505,93 @@ dialog.rifq-dialog::backdrop {
 .garden-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: garden-sway 6s ease-in-out infinite; }
 .garden-twinkle { animation: garden-twinkle 3.2s ease-in-out infinite; }
 .garden-pop { animation: garden-pop 700ms ease-out both; }
+
+/* ------------------------------------------------------------------ */
+/* Ramadan Edition: emerald, warm gold and midnight blue.              */
+/* High contrast keeps its own palette; decoration respects motion.    */
+/* ------------------------------------------------------------------ */
+[data-ramadan="true"]:not([data-contrast="high"]) {
+  --surface: #f6f1e4;
+  --surface-2: #ebe2cc;
+  --card: #fffbf0;
+  --glow-1: rgb(11 81 68 / 0.16);
+  --glow-2: rgb(214 180 106 / 0.3);
+  --pattern-opacity: 0.09;
+}
+[data-ramadan="true"][data-theme="dark"]:not([data-contrast="high"]) {
+  --brand: #e0bf72;
+  --brand-strong: #ecd197;
+  --brand-soft: #1a2c50;
+  --on-brand: #0a1630;
+  --accent-ink: #e6ca8c;
+  --surface: #0a1630;
+  --surface-2: #0f1f3d;
+  --card: #112244;
+  --fg: #f5f0e2;
+  --fg-muted: #b9c3d8;
+  --border: #22355c;
+  --border-strong: #3a5283;
+  --glass: rgb(17 34 68 / 0.7);
+  --glass-border: rgb(224 191 114 / 0.26);
+  --glow-1: rgb(11 81 68 / 0.5);
+  --glow-2: rgb(224 191 114 / 0.16);
+}
+.ramadan-sky {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 22rem;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+  background: radial-gradient(60rem 18rem at 80% -6rem, rgb(214 180 106 / 0.22), transparent 70%);
+}
+[data-theme="dark"] .ramadan-sky {
+  background: radial-gradient(60rem 20rem at 80% -6rem, rgb(224 191 114 / 0.18), transparent 70%), linear-gradient(#0b1a3a, transparent);
+}
+.ramadan-stars {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(1.5px 1.5px at 12% 22%, var(--accent) 50%, transparent 51%), radial-gradient(1px 1px at 28% 48%, var(--accent) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 46% 16%, var(--accent) 50%, transparent 51%), radial-gradient(1px 1px at 63% 38%, var(--accent) 50%, transparent 51%),
+    radial-gradient(2px 2px at 72% 12%, var(--accent) 50%, transparent 51%), radial-gradient(1px 1px at 88% 52%, var(--accent) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 6% 62%, var(--accent) 50%, transparent 51%), radial-gradient(1px 1px at 54% 70%, var(--accent) 50%, transparent 51%);
+  opacity: 0.55;
+  animation: ramadan-twinkle 6s ease-in-out infinite alternate;
+}
+.ramadan-moon { position: absolute; top: 6.5rem; inset-inline-end: 6%; opacity: 0.9; animation: ramadan-glow 7s ease-in-out infinite alternate; }
+.ramadan-sky .ramadan-lantern { top: 4.6rem; }
+.ramadan-lantern { position: absolute; top: 0; transform-origin: 50% 0; animation: ramadan-sway 5s ease-in-out infinite alternate; }
+.ramadan-lantern-a { inset-inline-start: 4%; }
+.ramadan-lantern-b { inset-inline-start: 12%; animation-delay: -2s; opacity: 0.85; }
+.lantern-flame { animation: ramadan-flicker 2.4s ease-in-out infinite alternate; }
+@keyframes ramadan-twinkle { from { opacity: 0.35; } to { opacity: 0.7; } }
+@keyframes ramadan-glow { from { filter: drop-shadow(0 0 4px rgb(214 180 106 / 0.3)); } to { filter: drop-shadow(0 0 14px rgb(214 180 106 / 0.6)); } }
+@keyframes ramadan-sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes ramadan-flicker { from { opacity: 0.75; } to { opacity: 1; } }
+@media (max-width: 640px) { .ramadan-lantern-b, .ramadan-moon { display: none; } .ramadan-sky { height: 12rem; } }
+[data-contrast="high"] .ramadan-sky, [data-simplified="true"] .ramadan-sky { display: none; }
+[data-motion="reduce"] .ramadan-stars, [data-motion="reduce"] .ramadan-moon, [data-motion="reduce"] .ramadan-lantern, [data-motion="reduce"] .lantern-flame,
+[data-motion="reduce"] .treat-pop { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  [data-motion="system"] .ramadan-stars, [data-motion="system"] .ramadan-moon, [data-motion="system"] .ramadan-lantern, [data-motion="system"] .lantern-flame,
+  [data-motion="system"] .treat-pop { animation: none !important; }
+}
+.treat-pop { animation: treat-pop 700ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+@keyframes treat-pop { 0% { transform: scale(0.4) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.12) rotate(4deg); opacity: 1; } 100% { transform: none; } }
+.noor-day[data-active="true"] { background: linear-gradient(135deg, var(--accent), var(--gold-muted)); color: #10231e; }
+.ramadan-hero {
+  background: radial-gradient(28rem 14rem at 85% 0%, rgb(224 191 114 / 0.28), transparent 70%), linear-gradient(135deg, #0a1630 0%, #0b2a3a 55%, #073f35 100%);
+  color: #f5f0e2;
+  box-shadow: var(--shadow-lift);
+}
+.ramadan-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(1.5px 1.5px at 10% 30%, #e0bf72 50%, transparent 51%), radial-gradient(1px 1px at 40% 20%, #e0bf72 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 65% 70%, #e0bf72 50%, transparent 51%), radial-gradient(1px 1px at 30% 80%, #e0bf72 50%, transparent 51%);
+  opacity: 0.6;
+  pointer-events: none;
+}
+[data-contrast="high"] .ramadan-hero { background: #000; color: #fff; box-shadow: none; }
+[data-contrast="high"] .ramadan-hero::before { display: none; }
