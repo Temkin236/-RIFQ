@@ -6,6 +6,23 @@ RIFQ is an adaptive, multilingual Islamic companion. Its core idea, **RIFQ Adapt
 
 **Created and maintained by [Temkin236](https://github.com/Temkin236).** RIFQ is the product name; third-party sources are credited on the in-app About page (`/about`) and below.
 
+## Best features
+
+Screenshots of the current `main` build, taken in a local headless Chrome. Recitation audio and AI answers are not shown because they need network services and keys.
+
+| | |
+|---|---|
+| ![Landing page with the real-time 3D sanctuary arch](docs/screenshots/home-3d.png) | ![Ramadan dashboard with Suhoor and Iftar times](docs/screenshots/dashboard-ramadan.png) |
+| **Faith Without Barriers.** The landing page with a real-time 3D sanctuary (Three.js). It switches to still artwork for reduced motion, Simple mode and high contrast. | **Ramadan dashboard.** Greeting, Hijri date, and Suhoor and Iftar calculated on the device from Fajr and Maghrib for the chosen location. Shown here in preview mode, since today is not in Ramadan. |
+| ![Quran reader for Al-Fatihah with translation and layout controls](docs/screenshots/quran-reader.png) | ![Accessibility Center with Read, Listen, Visual Learning, Simple and Voice modes](docs/screenshots/accessibility-center.png) |
+| **Quran reader.** Verified Uthmani text with English or Amharic translation, recitation player, reading progress, text sizes and focus view. | **Accessibility Center.** Adaptive modes (Read, Listen, Visual Learning, Simple, Voice) that change how the whole app behaves. |
+| ![Ramadan page in dark theme with the Ramadan Mode switch](docs/screenshots/ramadan-dark.png) | ![Noor Streak with current and best streak and week and month calendars](docs/screenshots/noor-streak.png) |
+| **Ramadan Mode.** Turns on automatically from the Umm al-Qura month in the person's time zone, with a moon-sighting adjustment and a manual switch that applies without a reload. | **Noor Streak.** A private record of learning days (reading verses, lessons, quizzes, reviewed hadith). Opening the app alone does not count, and there are no rankings. This screenshot shows one real day of reading. |
+| ![Quiz and Trivia page with Daily Challenge, Quick Trivia and Learn Mode](docs/screenshots/quiz.png) | ![Qibla page with direction in words and a 3D compass](docs/screenshots/qibla-3d.png) |
+| **Quiz & Trivia.** Quran questions computed from the verified dataset, each with an explanation and a source. Other topics appear only after reviewed questions are published. | **Qibla.** Direction and distance in words, plus a 3D compass and an optional live device compass. |
+| ![Quran reader in Arabic with right-to-left layout on a phone](docs/screenshots/arabic-rtl-phone.png) | ![Amharic dashboard in Simple mode on a phone](docs/screenshots/amharic-simple-phone.png) |
+| **العربية.** Full right-to-left layout on a phone. | **አማርኛ.** Amharic interface in Simple mode on a phone, with the next prayer time. |
+
 ## What works today (Milestones 1–4 + redesign)
 
 | Area | Status |
