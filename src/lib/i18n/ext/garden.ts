@@ -129,7 +129,7 @@ const en = {
     remove: "Remove",
     removed: "Activity removed.",
     removeHelp: "Remove a record that is wrong. Milestones already reached stay.",
-    kinds: { quran: "Read {ref}", listen: "Listened to {ref}", lesson: "Finished lesson {ref}", reflection: "Wrote a reflection", kindness: "Recorded an act of kindness" },
+    kinds: { quran: "Read {ref}", listen: "Listened to {ref}", lesson: "Finished lesson {ref}", reflection: "Wrote a reflection", kindness: "Recorded an act of kindness", quiz: "Completed a quiz", hadith: "Studied a reviewed hadith" },
   },
   privacy: {
     title: "Privacy and settings",
@@ -282,7 +282,7 @@ export const gardenAm: GardenDict = {
     remove: "አስወግድ",
     removed: "እንቅስቃሴው ተወግዷል።",
     removeHelp: "የተሳሳተ መዝገብ ያስወግዱ። የተደረሱ ምዕራፎች ይቆያሉ።",
-    kinds: { quran: "{ref} አንብበዋል", listen: "{ref} አዳምጠዋል", lesson: "ትምህርት {ref} ጨርሰዋል", reflection: "ማሰላሰል ጽፈዋል", kindness: "የደግነት ተግባር መዝግበዋል" },
+    kinds: { quran: "{ref} አንብበዋል", listen: "{ref} አዳምጠዋል", lesson: "ትምህርት {ref} ጨርሰዋል", reflection: "ማሰላሰል ጽፈዋል", kindness: "የደግነት ተግባር መዝግበዋል", quiz: "ፈተና አጠናቀዋል", hadith: "የተገመገመ ሐዲስ አጥንተዋል" },
   },
   privacy: {
     title: "ግላዊነትና ቅንብሮች",
@@ -426,7 +426,7 @@ export const gardenAr: GardenDict = {
     remove: "إزالة",
     removed: "أُزيل النشاط.",
     removeHelp: "أزل السجل الخاطئ. تبقى المحطات التي تحققت.",
-    kinds: { quran: "قرأت {ref}", listen: "استمعت إلى {ref}", lesson: "أكملت الدرس {ref}", reflection: "كتبت تأمّلًا", kindness: "سجّلت عمل لطف" },
+    kinds: { quran: "قرأت {ref}", listen: "استمعت إلى {ref}", lesson: "أكملت الدرس {ref}", reflection: "كتبت تأمّلًا", kindness: "سجّلت عمل لطف", quiz: "أكملت اختبارًا", hadith: "درست حديثًا مُراجَعًا" },
   },
   privacy: {
     title: "الخصوصية والإعدادات",
