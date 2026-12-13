@@ -42,7 +42,7 @@ function postgrest(url, req, res) {
     rows = rows.filter((r) => r.hadith_ayah_links.some((l) => l.surah === s && l.ayah_from <= a && l.ayah_to >= a));
   }
   const offset = Number(q.get("offset") ?? 0);
-  const page = rows.slice(offset, offset + Number(q.get("limit") ?? 20)).map(({ links: _l, ...r }) => r);
+  const page = rows.slice(offset, offset + Number(q.get("limit") ?? 20)).map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "links")));
   res.writeHead(200, { "content-type": "application/json", "content-range": `${offset}-${offset + page.length - 1}/${rows.length}` });
   res.end(JSON.stringify(page));
 }
