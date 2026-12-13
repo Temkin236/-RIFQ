@@ -31,6 +31,8 @@ export function useRecitation(o: Options) {
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const playsLeft = useRef(o.repeatCount);
   const latest = useRef(o);
   useLayoutEffect(() => {
@@ -80,6 +82,14 @@ export function useRecitation(o: Options) {
     audioRef.current?.pause();
   }, []);
 
+  /** Jump within the current verse (seconds). Only real playback time; no word timing is implied. */
+  const seek = useCallback((seconds: number) => {
+    const audio = audioRef.current;
+    if (!audio || !Number.isFinite(audio.duration)) return;
+    audio.currentTime = Math.min(Math.max(seconds, 0), audio.duration);
+    setTime(audio.currentTime);
+  }, []);
+
   const toggle = useCallback(() => {
     if (audioRef.current && !audioRef.current.paused) pause();
     else play();
@@ -100,6 +110,12 @@ export function useRecitation(o: Options) {
       if (!audio.ended) latest.current.onEvent?.({ type: "paused" });
     };
     const onWaiting = () => setLoading(true);
+    const onTime = () => setTime(audio.currentTime);
+    const onDuration = () => setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+    const onEmptied = () => {
+      setTime(0);
+      setDuration(0);
+    };
     const onError = () => {
       if (!audio.getAttribute("src")) return;
       setLoading(false);
@@ -132,7 +148,15 @@ export function useRecitation(o: Options) {
     audio.addEventListener("waiting", onWaiting);
     audio.addEventListener("error", onError);
     audio.addEventListener("ended", onEnded);
+    audio.addEventListener("timeupdate", onTime);
+    audio.addEventListener("durationchange", onDuration);
+    audio.addEventListener("loadedmetadata", onDuration);
+    audio.addEventListener("emptied", onEmptied);
     return () => {
+      audio.removeEventListener("timeupdate", onTime);
+      audio.removeEventListener("durationchange", onDuration);
+      audio.removeEventListener("loadedmetadata", onDuration);
+      audio.removeEventListener("emptied", onEmptied);
       audio.removeEventListener("playing", onPlaying);
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("waiting", onWaiting);
@@ -165,6 +189,7 @@ export function useRecitation(o: Options) {
       ["pause", () => pause()],
       ["nexttrack", () => play(Math.min(latest.current.index + 1, latest.current.ayahs.length - 1))],
       ["previoustrack", () => play(Math.max(latest.current.index - 1, 0))],
+      ["seekto", (d) => d.seekTime !== undefined && seek(d.seekTime)],
     ];
     for (const [a, h] of handlers) {
       try {
@@ -182,7 +207,7 @@ export function useRecitation(o: Options) {
         }
       }
     };
-  }, [o.mediaTitle, o.reciter, play, pause]);
+  }, [o.mediaTitle, o.reciter, play, pause, seek]);
 
-  return { attach: setAudioEl, playing, loading, error, play, pause, toggle };
+  return { attach: setAudioEl, playing, loading, error, play, pause, toggle, seek, time, duration };
 }

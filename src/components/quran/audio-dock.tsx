@@ -155,6 +155,7 @@ export function AudioDock({
               </select>
             </div>
           </div>
+          <SeekBar recitation={recitation} />
           {error && (
             <div role="alert" className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-danger-soft px-4 py-2 text-sm font-semibold text-danger">
               {t.reader.audioError}
@@ -165,6 +166,45 @@ export function AudioDock({
           )}
         </section>
       </div>
+    </div>
+  );
+}
+
+const clock = (s: number) => {
+  const total = Math.max(0, Math.floor(s));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+};
+
+/** Seek within the current verse. Disabled until the browser knows the verse's length. */
+function SeekBar({ recitation }: { recitation: ReturnType<typeof useRecitation> }) {
+  const { t } = useI18n();
+  const id = useId();
+  const { time, duration, seek } = recitation;
+  const ready = duration > 0;
+  return (
+    <div className="mt-2 flex items-center gap-3 px-1">
+      <label htmlFor={id} className="sr-only">
+        {t.about.seek}
+      </label>
+      <span className="w-10 text-end text-xs tabular-nums text-muted" aria-hidden="true">
+        {clock(time)}
+      </span>
+      <input
+        id={id}
+        type="range"
+        data-testid="audio-seek"
+        min={0}
+        max={ready ? duration : 1}
+        step={0.1}
+        value={ready ? Math.min(time, duration) : 0}
+        disabled={!ready}
+        aria-valuetext={fmt(t.about.seekValue, { cur: clock(time), total: clock(duration) })}
+        onChange={(e) => seek(Number(e.target.value))}
+        className="h-2 min-w-0 flex-1 cursor-pointer accent-[var(--brand)] disabled:cursor-default disabled:opacity-40"
+      />
+      <span className="w-10 text-xs tabular-nums text-muted" aria-hidden="true">
+        {clock(duration)}
+      </span>
     </div>
   );
 }
