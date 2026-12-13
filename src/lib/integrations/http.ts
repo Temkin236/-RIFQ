@@ -1,4 +1,5 @@
 import "server-only";
+import { USER_AGENT } from "@/lib/identity";
 
 /**
  * Shared outbound HTTP helper for third-party integrations (server only).
@@ -35,7 +36,9 @@ export async function fetchWithRetry(url: string, init: RequestInit, opts: Fetch
     }
     let res: Response;
     try {
-      res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+      // Callers pass plain header objects; add a descriptive User-Agent unless one is set.
+      const headers = { "user-agent": USER_AGENT, ...(init.headers as Record<string, string> | undefined) };
+      res = await fetchImpl(url, { ...init, headers, signal: AbortSignal.timeout(timeoutMs) });
     } catch (e) {
       const name = (e as Error)?.name;
       last = new UpstreamError(0, name === "TimeoutError" || name === "AbortError" ? "timeout" : "network", String(e));

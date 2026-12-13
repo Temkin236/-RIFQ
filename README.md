@@ -4,6 +4,8 @@ RIFQ is an adaptive, multilingual Islamic companion. Its core idea, **RIFQ Adapt
 
 > A person's ability should never determine their ability to connect with their faith.
 
+**Created and maintained by [Temkin236](https://github.com/Temkin236).** RIFQ is the product name; third-party sources are credited on the in-app About page (`/about`) and below.
+
 ## What works today (Milestones 1–4 + redesign)
 
 | Area | Status |
@@ -22,6 +24,9 @@ RIFQ is an adaptive, multilingual Islamic companion. Its core idea, **RIFQ Adapt
 | Community: events, announcements, volunteer and support posts with accessibility details, submissions held for review, reports, moderator review page (migration `0002`) | ✅ (needs a real Supabase project; no sample posts are shown) |
 | Tafsir and hadith for each verse from the Quran Foundation Content API (tafsir choice, source and author shown, hadith with collection, number and grade; loading, empty, failure and retry states) | ✅ (needs `QF_CLIENT_ID` / `QF_CLIENT_SECRET`; tested against a local mock of the documented API, not yet against the live API) |
 | RIFQ Garden: private growth record with streaks (local time zone, pausable, never punishing), personal goals, milestones and six collectibles, an illustrated garden with a text alternative, month calendar, notes kept on the device, record correction, privacy switches, dashboard preview. Rules in [docs/GARDEN.md](docs/GARDEN.md) | ✅ (account sync tested against a mocked Supabase; the database functions are tested on PostgreSQL 16) |
+| Quran library: search by surah, by reference, by passage name, and by the words of the verses and their translations (`/api/quran/search`, server-side BM25 index, translation named on results) | ✅ |
+| Recitation seek bar inside each verse (keyboard and screen-reader operable range with spoken position) | ✅ |
+| About page with maker credit, content principles, source and AI-provider attribution | ✅ |
 | Visual identity: emerald and gold tokens, glass depth components, mobile tab bar | ✅ |
 | Real-time 3D (Three.js + React Three Fiber): landing sanctuary, dashboard journey rings from saved data, 3D Qibla compass, tasbih bead ring, reader header ornaments. Lazy-loaded per scene, paused off screen, still frames under reduced motion, lighter phone scenes, adaptive pixel ratio, context-loss and error fallback to the static artwork, "3D scenes" switch in the Accessibility Center (also off in Simple mode and high contrast) | ✅ |
 
@@ -77,8 +82,8 @@ The service worker (`public/sw.js`) is registered only in production builds.
 ## Tests (current results)
 
 - TypeScript strict, ESLint (Next + React Compiler rules): clean.
-- Unit tests (Vitest): 84/84, including prayer times cross-checked against an independent NOAA solar calculation for four cities, high-latitude behaviour, Qibla bearings against published values, adhkar references, learning and community validation.
-- Browser tests (`tests/e2e/a11y-flows.mjs`, Chrome + axe-core, WCAG 2.0/2.1/2.2 A+AA rules): 240/240 on the default build and 242/242 on a build with a mocked Supabase project (the Quran Foundation checks add 12 more when run against the local mock). Database tests: `tests/sql/run.sh`, 28/28 on PostgreSQL 16. Covers axe on 19 pages × 4 presentations (light, dark, Arabic RTL high-contrast, Amharic Simple mode), no horizontal scroll at 390 px, keyboard reader flow, recitation, prayer times and Hanafi Asr, Qibla text and no-sensor fallback, tasbih by keyboard with persistence, adhkar counting, letter quiz, learning progress, Simple and Listen mode behaviour, and offline use (all 114 surahs saved, saved surah and tasbih offline, offline page, companion notice). The 3D checks confirm each scene is drawn by Three.js in a real WebGL context (renderer revision, draw calls, triangle counts, non-blank canvas), that it pauses off screen, renders on demand under reduced motion, uses the light tier on phones, recovers from a lost WebGL context, and that every page still works with WebGL blocked or the 3D switch off.
+- Unit tests (Vitest): 84/84 (the Quran Foundation client test also checks the descriptive `RIFQ/<version> (+repo; maintainer Temkin236)` User-Agent), including prayer times cross-checked against an independent NOAA solar calculation for four cities, high-latitude behaviour, Qibla bearings against published values, adhkar references, learning and community validation.
+- Browser tests (`tests/e2e/a11y-flows.mjs`, Chrome + axe-core, WCAG 2.0/2.1/2.2 A+AA rules): 250/250 on the default build and 242/242 on a build with a mocked Supabase project (the Quran Foundation checks add 12 more when run against the local mock). Database tests: `tests/sql/run.sh`, 28/28 on PostgreSQL 16. Covers axe on 19 pages × 4 presentations (light, dark, Arabic RTL high-contrast, Amharic Simple mode), no horizontal scroll at 390 px, keyboard reader flow, recitation, prayer times and Hanafi Asr, Qibla text and no-sensor fallback, tasbih by keyboard with persistence, adhkar counting, letter quiz, learning progress, Simple and Listen mode behaviour, and offline use (all 114 surahs saved, saved surah and tasbih offline, offline page, companion notice). The 3D checks confirm each scene is drawn by Three.js in a real WebGL context (renderer revision, draw calls, triangle counts, non-blank canvas), that it pauses off screen, renders on demand under reduced motion, uses the light tier on phones, recovers from a lost WebGL context, and that every page still works with WebGL blocked or the 3D switch off.
 
 Automated checks don't prove WCAG conformance. Not yet done: testing with NVDA/JAWS/VoiceOver/TalkBack and with disabled users.
 - Demo journeys covered end to end: a blind user (keyboard only, Listen mode, passage search, recitation with announcements, companion with verse references), a deaf user (Visual Learning mode, captions, letter articulation, reading without audio) and a general user (dashboard, prayer, Qibla, reading progress).
@@ -116,3 +121,9 @@ supabase/migrations            Postgres schema with RLS (0001) and community mod
 docs/BLUEPRINT.md              architecture, schema, API contracts, milestones
 docs/PITCH.md                  hackathon pitch
 ```
+
+## Credits
+
+- Product, design and engineering: **Temkin236** (creator and maintainer).
+- Quran text and translations: see "Trust and safety design" and the in-app About page.
+- AI explanations, when enabled, are generated server-side by Anthropic's Claude model. Anthropic is the model provider; RIFQ is independent of it.

@@ -4,7 +4,8 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "RIFQ — Faith Without Barriers",
     short_name: "RIFQ",
-    description: "An adaptive, multilingual and accessible Islamic companion: Quran, worship, learning and community.",
+    description: "An adaptive, multilingual and accessible Islamic companion: Quran, worship, learning and community. Created and maintained by Temkin236.",
+    id: "/",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
