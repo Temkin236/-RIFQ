@@ -8,6 +8,8 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { PREFS_SCRIPT } from "@/lib/prefs/script";
 import { SyncEngine } from "@/lib/sync/engine";
 import { GardenCelebration } from "@/components/garden/celebration";
+import { NoorReward } from "@/components/ramadan/noor-reward";
+import { RamadanLayer } from "@/components/ramadan/ramadan-layer";
 import { OfflineBanner } from "@/components/offline/offline-banner";
 import { ServiceWorkerRegister } from "@/components/offline/sw-register";
 import { PRODUCT } from "@/lib/identity";
@@ -59,6 +61,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <GardenCelebration />
+        <NoorReward />
+        <RamadanLayer />
         <SiteFooter />
         <Announcer />
         <ServiceWorkerRegister />
