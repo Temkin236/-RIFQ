@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/controls";
 import { IconClose, IconMic, IconPlus, IconSend, IconShield, IconStop, IconTrash } from "@/components/ui/icons";
 import { deleteConversation, saveConversation, useConversations, type ChatMessage, type Conversation } from "@/lib/ai/chat-store";
-import type { Source } from "@/lib/ai/retrieve";
+import type { CompanionEvent } from "@/lib/ai/events";
 import { dictionaries, fmt, SPEECH_LANG } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
 import { usePrefs } from "@/lib/prefs/store";
@@ -130,13 +130,11 @@ export function Companion() {
             const line = buf.slice(0, nl).trim();
             buf = buf.slice(nl + 1);
             if (!line) continue;
-            const ev = JSON.parse(line) as
-              | { type: "sources"; sources: Source[] }
-              | { type: "notice"; code: "ai_unconfigured" | "refused" }
-              | { type: "text"; text: string }
-              | { type: "done" }
-              | { type: "error"; code: string };
-            if (ev.type === "sources") update({ sources: ev.sources });
+            const ev = JSON.parse(line) as CompanionEvent;
+            if (ev.type === "meta") update({ kind: ev.kind, hadithStatus: ev.hadith });
+            else if (ev.type === "sources") update({ sources: ev.sources });
+            else if (ev.type === "hadith") update({ hadith: ev.hadith });
+            else if (ev.type === "check") update({ check: ev.check });
             else if (ev.type === "text") {
               text += ev.text;
               update({ content: text });
@@ -147,6 +145,7 @@ export function Companion() {
         const last = current.messages[current.messages.length - 1];
         if (last.notice === "error") announce(t.companion.error, { force: true });
         else if (last.notice === "ai_unconfigured") announce(t.companion.aiUnconfigured, { force: true });
+        else if (last.notice === "no_evidence") announce(t.evidence.noEvidence, { force: true });
         else announce(t.companion.answerReady, { force: true });
         if (prefs.readAloudAnswers && text) {
           const idx = current.messages.length - 1;
@@ -434,5 +433,5 @@ export function Companion() {
 }
 
 export function stripCitations(s: string) {
-  return s.replace(/\[S\d+\]/g, "").replace(/\*\*/g, "");
+  return s.replace(/\[[SH]\d+\]/g, "").replace(/\*\*/g, "");
 }
