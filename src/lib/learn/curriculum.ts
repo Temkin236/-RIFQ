@@ -4,6 +4,7 @@
  * are marked for review by a qualified teacher. Reading practice uses verses from the verified
  * Quran dataset only; no Quranic words are typed here.
  */
+import { getSurahMeta, surahName } from "@/lib/quran/meta";
 export type Letter = { ch: string; name: string; nameAr: string; sound: string; joins: boolean };
 
 export const LETTERS: Letter[] = [
@@ -213,4 +214,11 @@ export function quizOptions(index: number): number[] {
   const arr = [...opts];
   const rot = index % 4;
   return [...arr.slice(rot), ...arr.slice(0, rot)];
+}
+
+/** A lesson's display title (letters, surah name, or its bilingual title; Amharic uses English). */
+export function lessonTitle(lesson: Lesson, lang: "en" | "am" | "ar"): string {
+  if (lesson.kind === "letters") return lesson.letters.map((i) => LETTERS[i].ch).join(" ");
+  if (lesson.kind === "reading") return surahName(getSurahMeta(lesson.surah)!, lang);
+  return lang === "ar" ? lesson.title.ar : lesson.title.en;
 }

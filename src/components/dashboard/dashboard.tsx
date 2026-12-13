@@ -146,6 +146,10 @@ export function Dashboard({ daily, duaVerses }: { daily: DailyVerse[]; duaVerses
                 </ButtonLink>
               </div>
               <p className="secondary-ui mt-3 text-xs text-muted">{t.dashboard.dailyVerseNote}</p>
+              <Link href="/daily" data-testid="dash-daily-link" className="mt-3 inline-flex min-h-target items-center gap-1 font-semibold text-brand underline-offset-4 hover:underline">
+                {t.daily.dashboardLink}
+                <IconArrow size={16} className="rtl:-scale-x-100" />
+              </Link>
             </figure>
           ) : (
             <div className="skeleton mt-4 h-40" aria-hidden="true" />
