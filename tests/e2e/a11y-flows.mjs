@@ -780,6 +780,62 @@ try {
     check("M2: no console errors", errors.length === 0, errors.join(" | "));
     await ctx.close();
   }
+  // 18. M3: Sahih Hadith Library. Without a database it must show nothing but an honest notice;
+  // with E2E_HADITH (mock PostgREST + mock Quran Foundation) it serves approved references only.
+  {
+    const { ctx, page, errors } = await newPage(browser, { lang: "en" });
+    await page.goto(BASE + "/hadith", { waitUntil: "networkidle" });
+    await page.waitForFunction(() => !document.querySelector("[data-testid='hadith-state']")?.textContent?.includes("Loading"));
+    check("Hadith: integrity rules are shown", (await page.$$("[data-testid='hadith-integrity'] li")).length === 3);
+    const badKind = await fetch(BASE + "/api/hadith?kind=nope");
+    check("Hadith API rejects unknown kinds", badKind.status === 400);
+    if (!process.env.E2E_HADITH) {
+      check("Hadith: without a database the library says so and lists nothing", (await page.getByTestId("hadith-unconfigured").count()) === 1 && (await page.getByTestId("hadith-item").count()) === 0);
+      await axe(page, "Hadith library (not configured)");
+    } else {
+      const items = await page.getByTestId("hadith-item").allTextContents();
+      check("Hadith: only approved references are listed", items.length === 2 && !items.some((x) => / 7\b/.test(x)), items.join(" | "));
+      await axe(page, "Hadith library");
+      const pending = await (await fetch(BASE + "/api/hadith?kind=text&id=e2e00000-0000-0000-0000-000000000003")).json();
+      check("Hadith: a pending reference is not served", pending.status === "not_found");
+      const badId = await fetch(BASE + "/api/hadith?kind=text&id=1%27%20or%201=1");
+      check("Hadith API rejects malformed ids", badId.status === 400);
+
+      await page.fill("input[type='search']", "2:255");
+      await page.waitForFunction(() => document.querySelectorAll("[data-testid='hadith-item']").length === 1);
+      check("Hadith: finds hadith cited by a verse", (await page.getByTestId("hadith-item").textContent())?.includes("Sahih al-Bukhari 1"));
+      await page.fill("input[type='search']", "intention");
+      await page.waitForTimeout(600);
+      check("Hadith: wording search is honestly unsupported", (await page.getByTestId("hadith-state").textContent())?.includes("isn't available yet"));
+      await page.fill("input[type='search']", "Bukhari 1");
+      await page.waitForFunction(() => document.querySelectorAll("[data-testid='hadith-item']").length === 1);
+      await page.getByTestId("hadith-item").click();
+      await page.getByTestId("hadith-en").waitFor();
+      const en = await page.getByTestId("hadith-en").textContent();
+      const ar = await page.locator("[data-testid='hadith-ar'] [lang='ar']").getAttribute("dir");
+      const meta = await page.getByTestId("hadith-meta").textContent();
+      const src = await page.getByTestId("hadith-source").textContent();
+      check("Hadith: English and Arabic shown separately and labelled", en.includes("English translation") && en.includes("HADITH FIXTURE bukhari 1") && ar === "rtl");
+      check("Hadith: grade and grader are shown", meta.includes("Fixture grade") && meta.includes("Fixture grader"));
+      check("Hadith: source is attributed with a link", src.includes("Sunnah.com via Quran Foundation") && (await page.locator("[data-testid='hadith-source'] a").getAttribute("href")) === "https://sunnah.com/bukhari:1");
+      check("Hadith: the reader URL is shareable", page.url().endsWith("/hadith?id=e2e00000-0000-0000-0000-000000000001"));
+      await page.getByTestId("hadith-bookmark").click();
+      check("Hadith: bookmark toggles", (await page.getByTestId("hadith-bookmark").getAttribute("aria-pressed")) === "true");
+      await axe(page, "Hadith reader");
+      await page.goBack();
+      await page.getByTestId("hadith-saved").waitFor();
+      check("Hadith: saved and recently read lists appear", (await page.getByTestId("hadith-history").count()) === 1);
+      await page.goto(BASE + "/hadith?id=e2e00000-0000-0000-0000-000000000002", { waitUntil: "networkidle" });
+      await page.getByTestId("hadith-mismatch").waitFor({ timeout: 5000 }).catch(() => null);
+      check("Hadith: a source answer that is not the reviewed hadith is not shown", (await page.getByTestId("hadith-mismatch").count()) === 1 && (await page.getByTestId("hadith-en").count()) === 0);
+      await page.goto(BASE + "/hadith/review", { waitUntil: "networkidle" });
+      check("Hadith review: asks for a reviewer sign-in", (await page.getByTestId("review-state").textContent())?.includes("Sign in"));
+      const q = await fetch(BASE + "/api/hadith?kind=queue");
+      check("Hadith API: queue needs a signed-in reviewer", q.status === 401);
+    }
+    check("Hadith: no console errors", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  }
 } finally {
   await browser.close();
 }

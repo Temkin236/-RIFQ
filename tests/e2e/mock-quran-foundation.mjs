@@ -4,6 +4,10 @@
  *   QF_CLIENT_ID=e2e QF_CLIENT_SECRET=e2e QF_AUTH_BASE_URL=http://127.0.0.1:3199 QF_API_BASE_URL=http://127.0.0.1:3199
  * The response shapes follow the documented API; the text is clearly marked test data and is
  * never shown to real users.
+ *
+ * It also answers a tiny subset of Supabase PostgREST for `hadith_records` (run `next start`
+ * with SUPABASE_URL=http://127.0.0.1:3199 SUPABASE_ANON_KEY=e2e) so the Hadith Library can be
+ * tested end to end. Like real RLS, it only returns approved rows without a reviewer token.
  */
 import { createServer } from "node:http";
 
@@ -15,6 +19,40 @@ const send = (res, status, body) => {
 
 let hadithCalls = 0;
 
+const HADITH_ROWS = [
+  { id: "e2e00000-0000-0000-0000-000000000001", collection: "bukhari", hadith_number: "1", status: "approved", grade: "Fixture grade", graded_by: "Fixture grader", urn_en: 10, links: [[2, 255, 255]] },
+  { id: "e2e00000-0000-0000-0000-000000000002", collection: "muslim", hadith_number: "12", status: "approved", grade: "Fixture grade", graded_by: "Fixture grader", urn_en: 30, links: [] },
+  { id: "e2e00000-0000-0000-0000-000000000003", collection: "bukhari", hadith_number: "7", status: "pending", grade: null, graded_by: null, urn_en: 70, links: [[1, 1, 1]] },
+].map((r) => ({
+  book_number: null, numbering: "sunnah.com", needs_scholar_review: true, source_url: null, reviewed_at: "2026-12-13T00:00:00Z", urn_ar: null,
+  ...r,
+  hadith_ayah_links: r.links.map(([surah, ayah_from, ayah_to]) => ({ surah, ayah_from, ayah_to })),
+}));
+
+function postgrest(url, req, res) {
+  if (url.pathname !== "/rest/v1/hadith_records" || req.headers.apikey !== "e2e") return send(res, 404, {});
+  const q = url.searchParams;
+  const reviewer = req.headers.authorization === "Bearer e2e-reviewer-token-0000000000";
+  const eq = (k) => q.get(k)?.replace(/^eq\./, "");
+  let rows = HADITH_ROWS.filter((r) => r.status === "approved" || reviewer);
+  for (const k of ["status", "collection", "hadith_number", "id"]) if (q.has(k)) rows = rows.filter((r) => String(r[k]) === eq(k));
+  if (q.has("hadith_ayah_links.surah")) {
+    const s = Number(eq("hadith_ayah_links.surah"));
+    const a = Number(q.get("hadith_ayah_links.ayah_from").replace("lte.", ""));
+    rows = rows.filter((r) => r.hadith_ayah_links.some((l) => l.surah === s && l.ayah_from <= a && l.ayah_to >= a));
+  }
+  const offset = Number(q.get("offset") ?? 0);
+  const page = rows.slice(offset, offset + Number(q.get("limit") ?? 20)).map(({ links: _l, ...r }) => r);
+  res.writeHead(200, { "content-type": "application/json", "content-range": `${offset}-${offset + page.length - 1}/${rows.length}` });
+  res.end(JSON.stringify(page));
+}
+
+const HADITH_BY_URN = {
+  10: { collection: "bukhari", hadithNumber: "1" },
+  30: { collection: "bukhari", hadithNumber: "99" }, // deliberately not the reviewed Muslim 12
+  70: { collection: "bukhari", hadithNumber: "7" },
+};
+
 createServer((req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
   const p = url.pathname;
@@ -22,6 +60,7 @@ createServer((req, res) => {
     const ok = req.headers.authorization === `Basic ${Buffer.from("e2e:e2e").toString("base64")}`;
     return ok ? send(res, 200, { access_token: "e2e-token", expires_in: 3600, token_type: "bearer" }) : send(res, 401, {});
   }
+  if (p.startsWith("/rest/v1/")) return postgrest(url, req, res);
   if (req.headers["x-auth-token"] !== "e2e-token" || req.headers["x-client-id"] !== "e2e") return send(res, 401, {});
 
   if (p === "/content/api/v4/resources/tafsirs") {
@@ -55,6 +94,36 @@ createServer((req, res) => {
           hadith_number: "42",
           hadith: [{ lang: "en", chapter_title: "Fixture chapter", body: `<p>HADITH FIXTURE for ${m[1]}.</p>`, grades: [{ grade: "Fixture grade", graded_by: "Nobody" }] }],
         },
+      ],
+    });
+  }
+  m = /^\/content\/api\/v4\/hadith_references\/by_urn\/(\d+)$/.exec(p);
+  if (m) {
+    const h = HADITH_BY_URN[m[1]];
+    if (!h) return send(res, 404, {});
+    return send(res, 200, {
+      ...h,
+      bookNumber: "1",
+      chapterId: "1",
+      name: "Fixture",
+      hadith: [
+        { lang: "en", chapterNumber: "1", chapterTitle: "Fixture chapter", body: `<p>HADITH FIXTURE ${h.collection} ${h.hadithNumber}, English.</p>`, urn: Number(m[1]), grades: [{ graded_by: "Fixture grader", grade: "Fixture grade" }] },
+        { lang: "ar", chapterNumber: "1", chapterTitle: "", body: "<p>نص تجريبي للاختبار فقط</p>", urn: Number(m[1]) + 1, grades: [] },
+      ],
+    });
+  }
+  if (p === "/content/api/v4/hadith_references/count_within_range") {
+    const from = url.searchParams.get("from") ?? "";
+    return send(res, 200, from.startsWith("1:") ? { "1:1": 2, "1:2": 0 } : {});
+  }
+  m = /^\/content\/api\/v4\/hadith_references\/by_ayah\/(\d+:\d+)$/.exec(p);
+  if (m) {
+    return send(res, 200, {
+      verse_key: m[1],
+      hadith_references: [
+        { id: 1, collection: "bukhari", hadith_number: "7", arabic_urn: 71, english_urn: 70, surah_number: 1, ayah_start_number: 1, ayah_end_number: 1 },
+        { id: 2, collection: "tirmidhi", hadith_number: "3", arabic_urn: 91, english_urn: 90, surah_number: 1, ayah_start_number: 1, ayah_end_number: 1 },
+        { id: 3, collection: "muslim", hadith_number: "bad number", arabic_urn: 1, english_urn: 2, surah_number: 1, ayah_start_number: 1, ayah_end_number: 1 },
       ],
     });
   }
