@@ -595,3 +595,26 @@ dialog.rifq-dialog::backdrop {
 }
 [data-contrast="high"] .ramadan-hero { background: #000; color: #fff; box-shadow: none; }
 [data-contrast="high"] .ramadan-hero::before { display: none; }
+
+/* ------------------------------------------------------------------ */
+/* Interactive 3D Glassmorphic Cards                                   */
+/* ------------------------------------------------------------------ */
+.glass-3d {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease;
+  will-change: transform;
+}
+.glass-3d:hover {
+  transform: perspective(1000px) translateY(-4px) rotateX(1.2deg);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow:
+    0 24px 48px -18px rgb(7 29 25 / 0.35),
+    0 0 28px -8px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+[data-motion="reduce"] .glass-3d:hover {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .glass-3d:hover {
+    transform: none;
+  }
+}

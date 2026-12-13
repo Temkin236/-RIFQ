@@ -66,7 +66,12 @@ export function LandingView({ verses, surahId, surahNameAr, surahNameTr }: { ver
 
   const chooseMode = (m: AdaptiveMode) => {
     setPrefs((p) => applyMode(p, m));
-    announce(fmt(t.modes.switched, { mode: t.modes[m].name }), { force: true });
+    const msg = fmt(t.modes.switched, { mode: t.modes[m].name });
+    announce(msg, { force: true });
+    if (m === "listen" && typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(msg));
+    }
   };
 
   return (
@@ -104,7 +109,7 @@ export function LandingView({ verses, surahId, surahNameAr, surahNameTr }: { ver
 
         {/* Accessibility introduction: real mode switches */}
         <div className="mx-auto max-w-7xl px-4 pb-14 sm:px-6">
-          <div className="glass rounded-[2rem] p-6 sm:p-8">
+          <div className="glass glass-3d rounded-[2rem] p-6 sm:p-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="max-w-2xl">
                 <h2 className="flex items-center gap-2 font-display text-2xl font-semibold">
@@ -139,6 +144,23 @@ export function LandingView({ verses, surahId, surahNameAr, surahNameTr }: { ver
                 );
               })}
             </ul>
+            <div
+              role="status"
+              aria-live="polite"
+              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2/60 px-4 py-3 text-sm"
+            >
+              <p className="text-muted">
+                <span className="font-semibold text-fg">{t.modes[prefs.mode].name}:</span>{" "}
+                {t.modes[prefs.mode].desc}
+              </p>
+              <Link
+                href="/quran"
+                className="inline-flex min-h-target items-center gap-1 font-semibold text-brand underline-offset-4 hover:underline"
+              >
+                {t.nav.quran}
+                <IconArrow size={16} className="rtl:-scale-x-100" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>

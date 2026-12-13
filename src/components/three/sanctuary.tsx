@@ -118,6 +118,10 @@ function Centrepiece({ tier, reduced, inputs }: { tier: Tier; reduced: boolean; 
         <lineSegments geometry={edges}>
           <lineBasicMaterial color={C.gold} transparent opacity={0.32} />
         </lineSegments>
+        <mesh rotation={[Math.PI / 2.6, 0, 0]}>
+          <torusGeometry args={[1.55, 0.025, 16, 64]} />
+          <meshStandardMaterial color={C.gold} metalness={0.95} roughness={0.2} emissive={C.gold} emissiveIntensity={0.25} />
+        </mesh>
       </group>
       <sprite scale={[5.5, 5.5, 1]} position={[0, 0, -0.3]}>
         <spriteMaterial map={halo} transparent opacity={0.55} blending={AdditiveBlending} depthWrite={false} />
