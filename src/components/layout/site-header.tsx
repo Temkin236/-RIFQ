@@ -11,6 +11,7 @@ import { setPrefs, useIsDark, usePrefs } from "@/lib/prefs/store";
 import { applyMode, LANGS, MODES, type AdaptiveMode, type Lang } from "@/lib/prefs/types";
 import { getSupabase, useSession } from "@/lib/sync/supabase";
 import { LogoMark } from "./logo";
+import { useRamadan } from "@/lib/ramadan/use-ramadan";
 
 export function SiteHeader() {
   const { t } = useI18n();
@@ -22,6 +23,7 @@ export function SiteHeader() {
   const setOpen = (fn: (o: boolean) => boolean) => setOpenOn(fn(open) ? pathname : null);
   const menuId = useId();
 
+  const ramadan = useRamadan();
   const links = [
     { href: "/dashboard", label: t.nav.dashboard, Icon: IconHome },
     { href: "/quran", label: t.nav.quran, Icon: IconBook },
@@ -31,6 +33,7 @@ export function SiteHeader() {
     { href: "/learn", label: t.nav.learn, Icon: IconCap },
     { href: "/quiz", label: t.quiz.nav, Icon: IconCheck },
     { href: "/community", label: t.nav.community, Icon: IconUsers },
+    ...(ramadan?.active ? [{ href: "/ramadan", label: t.ramadan.nav, Icon: IconCrescent }] : []),
   ];
   const tabs = [links[0], links[1], links[4], links[3]];
   const hideTabs = /^\/quran\/\d+/.test(pathname);
