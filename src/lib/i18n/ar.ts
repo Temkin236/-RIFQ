@@ -1,3 +1,4 @@
+import { quizAr } from "./ext/quiz";
 import { hadithAr } from "./ext/hadith";
 import { aboutAr } from "./ext/about";
 import { gardenAr } from "./ext/garden";
@@ -369,6 +370,7 @@ const ar: Dictionary = {
   offline: offlineAr,
   about: aboutAr,
   hadith: hadithAr,
+  quiz: quizAr,
   study: studyAr,
   garden: gardenAr,
   learn: learnAr,

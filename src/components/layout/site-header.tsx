@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useState } from "react";
 import { announce } from "@/components/a11y/announcer";
-import { IconAccess, IconBook, IconBookmark, IconCap, IconClose, IconCrescent, IconHome, IconMenu, IconMoon, IconSpark, IconSun, IconUsers } from "@/components/ui/icons";
+import { IconAccess, IconBook, IconBookmark, IconCheck, IconCap, IconClose, IconCrescent, IconHome, IconMenu, IconMoon, IconSpark, IconSun, IconUsers } from "@/components/ui/icons";
 import { dictionaries, fmt } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
 import { setPrefs, useIsDark, usePrefs } from "@/lib/prefs/store";
@@ -29,6 +29,7 @@ export function SiteHeader() {
     { href: "/companion", label: t.nav.companion, Icon: IconSpark },
     { href: "/worship", label: t.nav.worship, Icon: IconCrescent },
     { href: "/learn", label: t.nav.learn, Icon: IconCap },
+    { href: "/quiz", label: t.quiz.nav, Icon: IconCheck },
     { href: "/community", label: t.nav.community, Icon: IconUsers },
   ];
   const tabs = [links[0], links[1], links[4], links[3]];
