@@ -222,6 +222,10 @@ export function RamadanView({ daily }: { daily: DailyVerse[] }) {
       <p className="eyebrow">{R.eyebrow}</p>
       <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{R.title}</h1>
       <p className="mt-3 max-w-3xl text-lg text-muted">{R.intro}</p>
+      <ButtonLink href="/ramadan/about" variant="secondary" className="mt-4" data-testid="ramadan-about-link">
+        <IconCrescent size={20} aria-hidden="true" />
+        {t.ramadanAbout.button}
+      </ButtonLink>
       <div className="mt-6">
         <RamadanGreeting />
       </div>
