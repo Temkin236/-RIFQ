@@ -836,6 +836,110 @@ try {
     check("Hadith: no console errors", errors.length === 0, errors.join(" | "));
     await ctx.close();
   }
+
+  // 19. M4: Quiz & Trivia.
+  {
+    const today = new Date().toLocaleDateString("en-CA");
+    const d1 = await (await fetch(`${BASE}/api/quiz?mode=daily&day=${today}`)).json();
+    const d2 = await (await fetch(`${BASE}/api/quiz?mode=daily&day=${today}`)).json();
+    check("Quiz: daily challenge is the same for everyone today", d1.questions.length === 5 && JSON.stringify(d1.questions) === JSON.stringify(d2.questions));
+    check("Quiz: daily challenge refuses a far-off date", (await fetch(`${BASE}/api/quiz?mode=daily&day=2001-01-01`)).status === 400);
+    check("Quiz API rejects unknown categories", (await fetch(`${BASE}/api/quiz?mode=learn&category=piety`)).status === 400);
+    const quran = await (await fetch(`${BASE}/api/quiz?mode=quran&seed=7`)).json();
+    check("Quiz: Quran Challenge verses come from the verified text with a reference", quran.questions.length === 5 && quran.questions.every((q) => q.type === "identify_ref" && /^\d+:\d+$/.test(q.verse.ref) && q.verse.ar.length > 5));
+    const hadith = await (await fetch(`${BASE}/api/quiz?mode=hadith`)).json();
+    check("Quiz: no hadith questions are invented when none are reviewed", hadith.status === "ok" && hadith.questions.length === 0);
+    const every = await Promise.all([1, 2, 3, 4, 5, 6].map(async (sd) => (await (await fetch(`${BASE}/api/quiz?mode=challenge&seed=${sd}`)).json()).questions));
+    check("Quiz: every question names its source and explanation", every.flat().every((q) => q.source?.label && q.explanation?.en));
+
+    const { ctx, page, errors } = await newPage(browser, { lang: "en" });
+    await page.goto(BASE + "/quiz", { waitUntil: "networkidle" });
+    check("Quiz: hub shows seven modes", (await page.$$("[data-testid^='quiz-start-']")).length === 7);
+    check("Quiz: review is disabled before any mistake", await page.getByTestId("quiz-start-review").isDisabled());
+    await axe(page, "Quiz hub");
+
+    // Play a full Quick Trivia session, answering whatever is first.
+    await page.getByTestId("quiz-start-quick").click();
+    const types = new Set();
+    for (let i = 0; i < 5; i++) {
+      const qEl = page.getByTestId("quiz-question");
+      await qEl.waitFor();
+      const type = await qEl.getAttribute("data-type");
+      types.add(type);
+      if (i === 0) check("Quiz: focus moves to the question", await page.evaluate(() => document.activeElement?.tagName === "H2"));
+      if (type === "match") {
+        const sels = await page.$$("[data-testid='quiz-match']");
+        for (const s2 of sels) await s2.selectOption({ index: 1 });
+      } else if (type !== "order") {
+        await page.getByTestId("quiz-option").first().focus();
+        await page.keyboard.press("Enter");
+      }
+      await page.getByTestId("quiz-check").click();
+      const fb = await page.getByTestId("quiz-feedback").textContent();
+      if (i === 0) {
+        check("Quiz: feedback gives verdict, explanation and source", /Correct\.|Not quite/.test(fb) && fb.includes("Explanation") && fb.includes("RIFQ verified Quran dataset"));
+        await axe(page, "Quiz question with feedback");
+      }
+      await page.getByTestId("quiz-next").click();
+    }
+    await page.getByTestId("quiz-results").waitFor();
+    check("Quiz: results are shown kindly", (await page.getByTestId("quiz-results").textContent()).includes("Every answer counts"));
+    check("Quiz: a session mixes question types", types.size >= 2, [...types].join(","));
+    await page.getByRole("button", { name: "Back to quizzes" }).first().click();
+    const stats = await page.getByTestId("quiz-stats").textContent();
+    check("Quiz: private stats count the answers", /Questions answered\s*5/.test(stats), stats);
+
+    // Hadith and reviewed-only topics are honest when empty.
+    await page.getByTestId("quiz-start-hadith").click();
+    await page.getByTestId("quiz-empty").waitFor();
+    check("Quiz: Hadith Challenge says it has no reviewed questions yet", (await page.getByTestId("quiz-empty").textContent()).includes("reviewed"));
+    await page.getByRole("button", { name: "Back to quizzes" }).click();
+    await page.getByTestId("quiz-category").selectOption("pillars");
+    await page.getByTestId("quiz-start-learn").click();
+    await page.getByTestId("quiz-empty").waitFor();
+    check("Quiz: unreviewed topics stay empty", true);
+    await page.getByRole("button", { name: "Back to quizzes" }).click();
+
+    // Quran Challenge, then Review Mistakes if any answer was wrong.
+    await page.getByTestId("quiz-start-quran").click();
+    await page.getByTestId("quiz-verse").waitFor();
+    const verseDir = await page.locator("[data-testid='quiz-verse'] p[lang='ar']").getAttribute("dir");
+    check("Quiz: the verse is real text, right-to-left", verseDir === "rtl");
+    for (let i = 0; i < 5; i++) {
+      await page.getByTestId("quiz-question").waitFor();
+      await page.getByTestId("quiz-option").first().click();
+      await page.getByTestId("quiz-check").click();
+      await page.getByTestId("quiz-next").click();
+    }
+    await page.getByTestId("quiz-results").waitFor();
+    await page.getByRole("button", { name: "Back to quizzes" }).first().click();
+    const mistakes = await page.evaluate(() => JSON.parse(localStorage.getItem("rifq.quiz.v1") ?? "{}").mistakes?.length ?? 0);
+    if (mistakes > 0) {
+      check("Quiz: missed questions enable Review Mistakes", !(await page.getByTestId("quiz-start-review").isDisabled()));
+      await page.getByTestId("quiz-start-review").click();
+      await page.getByTestId("quiz-question").waitFor();
+      check("Quiz: Review Mistakes replays a missed question", (await page.getByTestId("quiz-session").getAttribute("data-mode")) === "review");
+      await page.getByRole("button", { name: "Back to quizzes" }).click();
+    } else check("Quiz: Review Mistakes (no mistakes were made)", true);
+
+    // Challenge with the optional timer.
+    await page.getByLabel("Timer (30 seconds a question)").check();
+    await page.getByTestId("quiz-start-challenge").click();
+    await page.getByTestId("quiz-timer").waitFor();
+    check("Quiz: Challenge Mode shows the optional timer", (await page.getByTestId("quiz-timer").textContent()).includes("seconds left"));
+    check("Quiz: no console errors", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+
+    for (const [lang, label] of [["ar", "Arabic"], ["am", "Amharic"]]) {
+      const m = await newPage(browser, { lang }, { width: 390, height: 844 });
+      await m.page.goto(BASE + "/quiz", { waitUntil: "networkidle" });
+      await noOverflow(m.page, `Quiz 390px ${label}`);
+      await m.page.getByTestId("quiz-start-quran").click();
+      await m.page.getByTestId("quiz-question").waitFor();
+      await axe(m.page, `Quiz question ${label} phone`);
+      await m.ctx.close();
+    }
+  }
 } finally {
   await browser.close();
 }
