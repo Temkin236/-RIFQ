@@ -9,13 +9,13 @@ import { IconArrow, IconCheck, IconPlay, IconStop } from "@/components/ui/icons"
 import { PageHeader } from "@/components/ui/page-header";
 import { fmt, formatNumber } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
-import { LETTERS, letterForms, PATHS, PLACE_OF, quizOptions, type Bi, type Lesson, type PathId } from "@/lib/learn/curriculum";
+import { LETTERS, letterForms, PATHS, PLACE_OF, quizOptions, lessonTitle, type Bi, type Lesson, type PathId } from "@/lib/learn/curriculum";
 import { recordActivity } from "@/lib/garden/store";
 import { completeLesson, recordQuiz, togglePracticed, uncompleteLesson, useLearn } from "@/lib/learn/store";
 import { usePrefs } from "@/lib/prefs/store";
 import { ayahAudioUrl } from "@/lib/quran/audio";
 import type { VerseLite } from "@/lib/quran/load";
-import { getSurahMeta, surahName } from "@/lib/quran/meta";
+import { getSurahMeta } from "@/lib/quran/meta";
 import { ProgressBar } from "./progress-bar";
 
 const MANUAL_LESSON_MS = 45_000;
@@ -64,12 +64,7 @@ function LessonCard({ lesson, n, next, verses }: { lesson: Lesson; n: number; ne
   useEffect(() => {
     opened.current = Date.now();
   }, []);
-  const title =
-    lesson.kind === "letters"
-      ? lesson.letters.map((i) => LETTERS[i].ch).join(" ")
-      : lesson.kind === "reading"
-        ? surahName(getSurahMeta(lesson.surah)!, lang)
-        : bi(lesson.title, lang);
+  const title = lessonTitle(lesson, lang);
   const toggle = () => {
     if (isDone) uncompleteLesson(lesson.id);
     else {
