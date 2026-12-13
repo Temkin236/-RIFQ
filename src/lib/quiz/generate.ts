@@ -230,6 +230,8 @@ export function generateSession(seed: number, k: number, difficulty?: Difficulty
     const g = GENERATORS[(out.length + int(r, 0, GENERATORS.length - 1)) % GENERATORS.length];
     const q = g(r, difficulty);
     if (seen.has(q.id)) continue;
+    // A session of two or more always mixes at least two question types.
+    if (k > 1 && out.length === k - 1 && out.every((x) => x.type === q.type)) continue;
     seen.add(q.id);
     out.push(q);
   }

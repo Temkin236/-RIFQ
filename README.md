@@ -28,6 +28,7 @@ RIFQ is an adaptive, multilingual Islamic companion. Its core idea, **RIFQ Adapt
 | Recitation seek bar inside each verse (keyboard and screen-reader operable range with spoken position) | ✅ |
 | Sahih Hadith Library (`/hadith`): reviewed Bukhari and Muslim references linked to verses, live text from Sunnah.com via the Quran Foundation API with Arabic and English shown separately, grade and grader, source link, reference and verse search, bookmarks and history on the device, reviewer queue (`/hadith/review`), migration `0004`. Rules in [docs/HADITH.md](docs/HADITH.md) | ✅ (needs Quran Foundation credentials, Supabase, an import run and reviewers; tested against local mocks) |
 | Quiz & Trivia (`/quiz`): Daily Challenge, Quick Trivia, Learn, Challenge (optional timer), Quran Challenge, Hadith Challenge, Review Mistakes, learning-path suggestions; multiple choice, true/false, match, order and identify-the-surah questions computed from the verified Quran dataset; other categories only from reviewed records (migration `0005`); private, non-competitive scores. Rules in [docs/QUIZ.md](docs/QUIZ.md) | ✅ (only Quran Knowledge has questions until reviewed questions are published) |
+| Evidence-first companion: questions classified (ruling, hadith, Quran, general, prompt injection) before any model call; reviewed hadith cited as [H#] with grade and grader; no model call without verified evidence; a source check after every answer; a not-a-fatwa notice for ruling questions. Daily RIFQ (`/daily`): verse, reviewed hadith, question, learning topic, Quranic dua and optional reading goal for the local date. Rules in [docs/EVIDENCE.md](docs/EVIDENCE.md) | ✅ (model path tested against a scripted stand-in; hadith needs the same setup as the library) |
 | About page with maker credit, content principles, source and AI-provider attribution | ✅ |
 | Visual identity: emerald and gold tokens, glass depth components, mobile tab bar | ✅ |
 | Real-time 3D (Three.js + React Three Fiber): landing sanctuary, dashboard journey rings from saved data, 3D Qibla compass, tasbih bead ring, reader header ornaments. Lazy-loaded per scene, paused off screen, still frames under reduced motion, lighter phone scenes, adaptive pixel ratio, context-loss and error fallback to the static artwork, "3D scenes" switch in the Accessibility Center (also off in Simple mode and high contrast) | ✅ |
@@ -120,6 +121,7 @@ src/lib/community              post types and validation
 src/components                 ui, layout, landing, quran, a11y, companion, dashboard, worship, learn, community, offline
 public/sw.js                   offline service worker
 supabase/migrations            Postgres schema with RLS (0001) and community moderation (0002)
+docs/EVIDENCE.md               companion evidence rules, Daily RIFQ
 docs/BLUEPRINT.md              architecture, schema, API contracts, milestones
 docs/PITCH.md                  hackathon pitch
 ```
