@@ -1,3 +1,4 @@
+import { hadithEn } from "./ext/hadith";
 import { aboutEn } from "./ext/about";
 import { gardenEn } from "./ext/garden";
 import { studyEn } from "./ext/study";
@@ -369,6 +370,7 @@ const en = {
   worship: worshipEn,
   offline: offlineEn,
   about: aboutEn,
+  hadith: hadithEn,
   study: studyEn,
   garden: gardenEn,
   learn: learnEn,
