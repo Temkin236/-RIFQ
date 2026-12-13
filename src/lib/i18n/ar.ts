@@ -1,3 +1,4 @@
+import { ramadanAboutAr } from "./ext/ramadan-about";
 import { ramadanAr } from "./ext/ramadan";
 import { dailyAr } from "./ext/daily";
 import { evidenceAr } from "./ext/evidence";
@@ -377,6 +378,7 @@ const ar: Dictionary = {
   evidence: evidenceAr,
   daily: dailyAr,
   ramadan: ramadanAr,
+  ramadanAbout: ramadanAboutAr,
   study: studyAr,
   garden: gardenAr,
   learn: learnAr,

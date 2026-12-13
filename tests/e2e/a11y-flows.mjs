@@ -72,7 +72,7 @@ try {
   const pages = [
     "/", "/onboarding", "/dashboard", "/profile", "/auth/sign-in", "/quran", "/quran/2?ayah=255", "/accessibility", "/companion?ref=2:255",
     "/worship", "/worship/qibla", "/worship/tasbih", "/worship/adhkar", "/learn", "/learn/letters", "/learn/reading", "/learn/tajweed",
-    "/community", "/offline", "/daily", "/ramadan", "/noor",
+    "/community", "/offline", "/daily", "/ramadan", "/noor", "/ramadan/about",
   ];
   const located = { source: "city", label: "Addis Ababa, Ethiopia", lat: 9.03, lon: 38.74, tz: "Africa/Addis_Ababa" };
   const variants = [
@@ -327,7 +327,7 @@ try {
     const page = await ctx.newPage();
     await page.goto(BASE + "/quran", { waitUntil: "networkidle" });
     await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.waitForFunction(async () => (await (await caches.open("rifq-pages-v1")).keys()).length >= 10, null, { timeout: 30000 }).catch(() => {});
+    await page.waitForFunction(async () => (await (await caches.open("rifq-pages-v2")).keys()).length >= 10, null, { timeout: 30000 }).catch(() => {});
     await page.getByRole("button", { name: /Save all 114 surahs/ }).click();
     await page.getByTestId("offline-count").filter({ hasText: "114 of 114" }).waitFor({ timeout: 180000 }).catch(() => {});
     check("all 114 surahs are saved for offline reading", ((await page.getByTestId("offline-count").textContent()) ?? "").includes("114 of 114"));
@@ -338,6 +338,8 @@ try {
     await page.goto(BASE + "/worship/tasbih");
     await page.getByTestId("tasbih-button").click();
     check("tasbih works offline", (await page.getByTestId("tasbih-count").textContent()) === "1");
+    await page.goto(BASE + "/ramadan/about");
+    check("About Ramadan opens offline from the app shell", ((await page.locator("h1").first().textContent()) ?? "").includes("About Ramadan"));
     await page.goto(BASE + "/community/moderate");
     check("unsaved pages show the offline page", ((await page.locator("h1").first().textContent()) ?? "").includes("You're offline"));
     await page.goto(BASE + "/companion");
@@ -1130,6 +1132,62 @@ try {
         await noOverflow(m.page, `${path} 390px ${label} Ramadan`);
       }
       await axe(m.page, `Dashboard Ramadan ${label} phone`);
+      await m.ctx.close();
+    }
+  }
+
+  // 23. Installable app (PWA) and the About Ramadan page.
+  {
+    const mf = await (await fetch(BASE + "/manifest.webmanifest")).json();
+    check("PWA: manifest is standalone with a start URL and scope", mf.display === "standalone" && mf.start_url === "/dashboard" && mf.scope === "/");
+    check("PWA: manifest has 192px, 512px and maskable icons", ["192x192", "512x512"].every((s) => mf.icons.some((i) => i.sizes === s)) && mf.icons.some((i) => i.purpose === "maskable"));
+    check("PWA: manifest credits Temkin236", String(mf.description).includes("Temkin236"));
+    check("PWA: manifest has Ramadan shortcuts", ["/ramadan", "/ramadan/about"].every((u) => mf.shortcuts.some((s) => s.url === u)));
+    const shots = await Promise.all(mf.screenshots.map(async (s) => (await fetch(BASE + s.src)).ok));
+    check("PWA: wide and narrow screenshots exist", shots.every(Boolean) && ["wide", "narrow"].every((f) => mf.screenshots.some((s) => s.form_factor === f)));
+    check("PWA: every icon is served", (await Promise.all(mf.icons.map(async (i) => (await fetch(BASE + i.src)).ok))).every(Boolean));
+    const sw = await (await fetch(BASE + "/sw.js")).text();
+    check("PWA: the service worker keeps the Ramadan pages for offline use", ["/ramadan", "/ramadan/about", "/noor"].every((u) => sw.includes(`"${u}"`)));
+
+    const { ctx, page, errors } = await newPage(browser, { lang: "en" });
+    await page.goto(BASE + "/ramadan/about", { waitUntil: "networkidle" });
+    check("About Ramadan: page and review notice", ((await page.locator("h1").textContent()) ?? "").includes("About Ramadan") && ((await page.getByTestId("about-review-note").textContent()) ?? "").includes("scholar"));
+    const refs = await page.$$eval("[data-testid='about-verse']", (els) => els.map((e) => e.getAttribute("data-ref")));
+    check("About Ramadan: verses 2:183, 2:185 and 97:1–5 from the verified text", JSON.stringify(refs) === JSON.stringify(["2:183", "2:185", "97:1–5"]), JSON.stringify(refs));
+    const ar = await page.locator("[data-testid='about-verse'][data-ref='97:1–5'] p[lang='ar']").first().textContent();
+    const verified = JSON.parse(readFileSync("src/data/quran/surahs/97.json", "utf8")).ayahs[0].ar;
+    check("About Ramadan: Arabic matches the verified dataset exactly", (ar ?? "").startsWith(verified), ar ?? "");
+    check("About Ramadan: translation is named", ((await page.getByTestId("about-verse").first().textContent()) ?? "").includes("Saheeh International"));
+    await page.getByRole("link", { name: "Laylat al-Qadr, the Night of Decree" }).click();
+    check("About Ramadan: contents links jump to sections", (await page.evaluate(() => location.hash)) === "#ramadan-qadr");
+    check("About Ramadan: install card explains how to install", (await page.getByTestId("install-card").getAttribute("data-state")) === "manual");
+    // A browser that offers installation: RIFQ shows its own button and uses the browser's dialog.
+    await page.evaluate(() => {
+      const e = new Event("beforeinstallprompt");
+      e.prompt = async () => {};
+      e.userChoice = Promise.resolve({ outcome: "accepted" });
+      window.dispatchEvent(e);
+    });
+    await page.getByTestId("install-button").click();
+    await page.getByTestId("install-card").filter({ hasText: "RIFQ is now on your device" }).waitFor({ timeout: 5000 }).catch(() => {});
+    check("PWA: install button uses the browser dialog and confirms", ((await page.getByTestId("install-card").textContent()) ?? "").includes("RIFQ is now on your device"));
+    await axe(page, "About Ramadan");
+    await page.goto(BASE + "/dashboard", { waitUntil: "networkidle" });
+    await page.getByTestId("header-ramadan").click();
+    await page.waitForURL(/\/ramadan$/);
+    check("Header Ramadan button opens the Ramadan page", new URL(page.url()).pathname === "/ramadan");
+    await page.getByTestId("ramadan-about-link").click();
+    await page.waitForURL(/\/ramadan\/about$/);
+    check("Ramadan page links to About Ramadan", new URL(page.url()).pathname === "/ramadan/about");
+    check("About Ramadan: no console errors", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+
+    for (const [lang, title, label] of [["ar", "عن رمضان", "Arabic"], ["am", "ስለ ረመዳን", "Amharic"]]) {
+      const m = await newPage(browser, { lang }, { width: 390, height: 844 });
+      await m.page.goto(BASE + "/ramadan/about", { waitUntil: "networkidle" });
+      check(`About Ramadan in ${label}`, ((await m.page.locator("h1").textContent()) ?? "").includes(title));
+      await noOverflow(m.page, `/ramadan/about 390px ${label}`);
+      await axe(m.page, `About Ramadan ${label} phone`);
       await m.ctx.close();
     }
   }

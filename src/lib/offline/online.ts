@@ -16,4 +16,4 @@ export function useOnline(): boolean {
   return useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
 }
 
-export const PAGES_CACHE = "rifq-pages-v1";
+export const PAGES_CACHE = "rifq-pages-v2";
