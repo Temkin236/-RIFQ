@@ -19,6 +19,13 @@ import { useNow } from "@/lib/time/clock";
 import { hijriDate } from "@/lib/worship/hijri";
 import { CommunityCard, DuaCard, LearningCard, PrayerCard } from "./dash-cards";
 import { JourneyCard } from "./journey-card";
+import { NoorHeaderCard } from "@/components/ramadan/noor-view";
+import { RamadanGreeting, RamadanJourney, SuhoorIftar } from "@/components/ramadan/ramadan-view";
+import { RamadanControls } from "@/components/ramadan/ramadan-controls";
+import { noorSummary } from "@/lib/garden/noor";
+import { useGarden } from "@/lib/garden/store";
+import { dayOf } from "@/lib/garden/days";
+import { useRamadan } from "@/lib/ramadan/use-ramadan";
 
 export interface DailyVerse {
   surah: number;
@@ -38,6 +45,9 @@ export function Dashboard({ daily, duaVerses }: { daily: DailyVerse[]; duaVerses
   // The date is only known in the browser (and in the visitor's time zone), so pick after hydration.
   const day = useSyncExternalStore(noop, () => localDayNumber(new Date()), () => null);
   const verse = day === null ? null : daily[day % daily.length];
+  const ramadan = useRamadan();
+  const garden = useGarden();
+  const todayKey = useSyncExternalStore(noop, () => dayOf(new Date()), () => null);
 
   const last = reading.last ? SURAHS[reading.last.s - 1] : null;
   const started = Object.keys(reading.progress).length;
@@ -49,14 +59,33 @@ export function Dashboard({ daily, duaVerses }: { daily: DailyVerse[]; duaVerses
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
       <header>
-        <p className="text-lg font-semibold text-accent-ink">
-          {t.dashboard.greeting}
+        <p className="text-lg font-semibold text-accent-ink" data-testid="dash-greeting">
+          {ramadan?.active ? t.ramadan.greeting : t.dashboard.greeting}
           {now && <span className="font-normal text-muted"> · {hijriDate(now, lang)}</span>}
         </p>
         <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{t.dashboard.title}</h1>
         <p className="mt-3 text-lg text-muted">{t.dashboard.intro}</p>
         <p className="mt-2 text-sm text-muted">{sync === "synced" ? t.dashboard.syncedNote : sync === "offline" ? t.offline.syncPaused : sync === "error" ? t.auth.syncError : t.dashboard.localNote}</p>
       </header>
+
+      {ramadan?.active && (
+        <div className="mt-8 grid gap-6" data-testid="dash-ramadan">
+          <RamadanGreeting />
+          <div className={`grid gap-6 ${simple ? "" : "lg:grid-cols-3"}`}>
+            <SuhoorIftar />
+            <RamadanJourney />
+            <section aria-labelledby="dash-ramadan-challenges" className={card}>
+              <h2 id="dash-ramadan-challenges" className="text-xl font-semibold">
+                {t.ramadan.challengesTitle}
+              </h2>
+              <p className="mt-2 text-muted">{t.ramadan.intro}</p>
+              <ButtonLink href="/ramadan" className="mt-4">
+                {t.ramadan.title}
+              </ButtonLink>
+            </section>
+          </div>
+        </div>
+      )}
 
       <div className={`mt-10 grid gap-6 ${simple ? "" : "lg:grid-flow-dense lg:grid-cols-3"}`}>
         <PrayerCard />
@@ -95,7 +124,20 @@ export function Dashboard({ daily, duaVerses }: { daily: DailyVerse[]; duaVerses
 
         {!simple && <JourneyCard />}
 
+        {todayKey && <NoorHeaderCard s={noorSummary(garden.events, todayKey, garden.pauses)} compact />}
+
         {!simple && <GardenCard />}
+
+        <section aria-labelledby="dash-ramadan-mode" className={card}>
+          <h2 id="dash-ramadan-mode" className="sr-only">
+            {t.ramadan.modeTitle}
+          </h2>
+          <RamadanControls compact />
+          <Link href="/ramadan" className="mt-2 inline-flex min-h-target items-center gap-1 font-semibold text-brand underline-offset-4 hover:underline">
+            {t.ramadan.title}
+            <IconArrow size={16} className="rtl:-scale-x-100" />
+          </Link>
+        </section>
 
         {/* Experience */}
         {!simple && (

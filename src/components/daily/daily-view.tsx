@@ -59,7 +59,7 @@ export function DailyView({ daily, duaVerses }: { daily: DailyVerse[]; duaVerses
   );
 }
 
-function VerseOfDay({ daily, n }: { daily: DailyVerse[]; n: number | null }) {
+export function VerseOfDay({ daily, n }: { daily: DailyVerse[]; n: number | null }) {
   const { t, lang } = useI18n();
   const prefs = usePrefs();
   const verse = n === null ? null : daily[n % daily.length];
@@ -110,7 +110,7 @@ type HadithState =
   | { s: "withheld" }
   | { s: "ok"; record: HadithRecord; text: HadithText | null };
 
-function HadithOfDay({ day }: { day: string | null }) {
+export function HadithOfDay({ day }: { day: string | null }) {
   const { t, lang } = useI18n();
   const D = t.daily;
   const [state, setState] = useState<HadithState>({ s: "loading" });
@@ -179,7 +179,7 @@ function HadithOfDay({ day }: { day: string | null }) {
 type Simple = Extract<Question, { type: "mcq" | "true_false" | "identify_ref" }>;
 const isSimple = (q: Question): q is Simple => q.type === "mcq" || q.type === "true_false" || q.type === "identify_ref";
 
-function TriviaOfDay({ day }: { day: string | null }) {
+export function TriviaOfDay({ day }: { day: string | null }) {
   const { t, lang } = useI18n();
   const D = t.daily;
   const [q, setQ] = useState<Simple | null | "error">(null);
@@ -293,7 +293,7 @@ function TopicOfDay() {
   );
 }
 
-function ReadingGoal({ day }: { day: string | null }) {
+export function ReadingGoal({ day }: { day: string | null }) {
   const { t, lang } = useI18n();
   const D = t.daily;
   const g = useGarden();

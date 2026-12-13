@@ -49,6 +49,12 @@ export interface Prefs {
 
   // Understanding
   plainLanguage: boolean;
+
+  // Ramadan Edition
+  /** auto: on during the Hijri month of Ramadan; on/off: the person's own choice. */
+  ramadan: "auto" | "on" | "off";
+  /** Days added to the Umm al-Qura date to match local moon sighting (-2 to 2). */
+  hijriOffset: number;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -80,6 +86,8 @@ export const DEFAULT_PREFS: Prefs = {
   voiceCommands: false,
   readAloudAnswers: false,
   plainLanguage: false,
+  ramadan: "auto",
+  hijriOffset: 0,
 };
 
 /**
@@ -175,6 +183,8 @@ export function sanitizePrefs(input: unknown): Prefs {
     voiceCommands: bool(o.voiceCommands, d.voiceCommands),
     readAloudAnswers: bool(o.readAloudAnswers, d.readAloudAnswers),
     plainLanguage: bool(o.plainLanguage, d.plainLanguage),
+    ramadan: oneOf(o.ramadan, ["auto", "on", "off"] as const, d.ramadan),
+    hijriOffset: Math.round(clamp(o.hijriOffset, -2, 2, d.hijriOffset)),
   };
 }
 

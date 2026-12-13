@@ -72,7 +72,7 @@ try {
   const pages = [
     "/", "/onboarding", "/dashboard", "/profile", "/auth/sign-in", "/quran", "/quran/2?ayah=255", "/accessibility", "/companion?ref=2:255",
     "/worship", "/worship/qibla", "/worship/tasbih", "/worship/adhkar", "/learn", "/learn/letters", "/learn/reading", "/learn/tajweed",
-    "/community", "/offline", "/daily",
+    "/community", "/offline", "/daily", "/ramadan", "/noor",
   ];
   const located = { source: "city", label: "Addis Ababa, Ethiopia", lat: 9.03, lon: 38.74, tz: "Africa/Addis_Ababa" };
   const variants = [
@@ -1048,6 +1048,90 @@ try {
     }
     check("Companion evidence: no console errors", errors.length === 0, errors.join(" | "));
     await ctx.close();
+  }
+  // 22. Ramadan Edition: Hijri-based Ramadan Mode with a manual toggle (no reload), the Ramadan
+  // page on verified records only, and the Noor Streak earning a treat from a real quiz.
+  {
+    const { ctx, page, errors } = await newPage(browser, { lang: "en" });
+    await page.goto(BASE + "/dashboard", { waitUntil: "networkidle" });
+    // Today (December 2026) is Rajab by the Umm al-Qura calendar, so automatic mode stays off.
+    const auto = await page.evaluate(() => document.documentElement.dataset.ramadan);
+    const hijriMonth = await page.evaluate(() => Number(new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { month: "numeric" }).format(new Date())));
+    check("Ramadan: automatic mode follows the Hijri calendar", auto === String(hijriMonth === 9), `${auto} month ${hijriMonth}`);
+    check("Ramadan: says it is not Ramadan by the calendar", hijriMonth === 9 || ((await page.getByTestId("ramadan-controls").textContent()) ?? "").includes("not Ramadan"));
+    const marker = await page.evaluate(() => (window.__noReload = Math.random()));
+    await page.getByTestId("ramadan-controls").getByText("On (preview now)").click();
+    await page.waitForFunction(() => document.documentElement.dataset.ramadan === "true");
+    check("Ramadan: the toggle applies the theme without a reload", (await page.evaluate(() => window.__noReload)) === marker);
+    check("Ramadan: dashboard shows the Ramadan greeting", ((await page.getByTestId("dash-greeting").textContent()) ?? "").includes("Ramadan Mubarak") && (await page.getByTestId("dash-ramadan").isVisible()));
+    check("Ramadan: navigation gains a Ramadan link", (await page.locator("header a[href='/ramadan']").count()) > 0);
+    check("Ramadan: without a location, no prayer times are invented", ((await page.getByTestId("ramadan-times").textContent()) ?? "").includes("never guesses prayer times"));
+    check("Ramadan: night sky is decorative only", (await page.getByTestId("ramadan-sky").getAttribute("aria-hidden")) === "true");
+    await axe(page, "Dashboard in Ramadan Mode");
+    await page.getByTestId("ramadan-controls").getByText("Off").first().click();
+    await page.waitForFunction(() => document.documentElement.dataset.ramadan === "false");
+    check("Ramadan: switching off returns to the normal dashboard", (await page.getByTestId("dash-ramadan").count()) === 0);
+    await ctx.close();
+
+    const r = await newPage(browser, { lang: "en", theme: "dark", ramadan: "on" });
+    await r.page.goto(BASE + "/ramadan", { waitUntil: "networkidle" });
+    check("Ramadan page: greeting is shown", await r.page.getByTestId("ramadan-greeting").isVisible());
+    await r.page.waitForFunction(() => document.querySelector("[data-testid='ramadan-quiz']")?.getAttribute("data-state") !== "loading");
+    const rq = await r.page.getByTestId("ramadan-quiz").getAttribute("data-state");
+    check("Ramadan page: the Ramadan quiz is unavailable until reviewed questions exist", rq === "none" && ((await r.page.getByTestId("ramadan-quiz").textContent()) ?? "").includes("won't make up questions"), rq);
+    await r.page.getByLabel(/What stayed with you/).fill("Short");
+    await r.page.getByRole("button", { name: "Save reflection" }).click();
+    check("Ramadan page: a too-short reflection is not saved", ((await r.page.getByTestId("reflection-status").textContent()) ?? "").includes("at least"));
+    await axe(r.page, "Ramadan page dark");
+    await r.page.goto(BASE + "/hadith", { waitUntil: "networkidle" });
+    await axe(r.page, "Hadith library in Ramadan Mode dark");
+    await r.ctx.close();
+
+    // Noor Streak: opening the app records nothing; a finished Daily Challenge earns a treat.
+    const n = await newPage(browser, { lang: "en" });
+    await n.page.goto(BASE + "/noor", { waitUntil: "networkidle" });
+    check("Noor: opening the app is not a learning day", (await n.page.getByTestId("noor-today").getAttribute("data-done")) === "false" && (await n.page.getByTestId("noor-reward").count()) === 0);
+    check("Noor: the collection starts empty", ((await n.page.getByTestId("noor-collection").textContent()) ?? "").includes("first date appears"));
+    await axe(n.page, "Noor Streak (empty)");
+    await n.page.goto(BASE + "/quiz", { waitUntil: "networkidle" });
+    await n.page.getByTestId("quiz-start-daily").click();
+    for (let i = 0; i < 5; i++) {
+      const qEl = n.page.getByTestId("quiz-question");
+      await qEl.waitFor();
+      const type = await qEl.getAttribute("data-type");
+      if (type === "match") {
+        for (const s2 of await n.page.$$("[data-testid='quiz-match']")) await s2.selectOption({ index: 1 });
+      } else if (type !== "order") await n.page.getByTestId("quiz-option").first().click();
+      await n.page.getByTestId("quiz-check").click();
+      await n.page.getByTestId("quiz-next").click();
+    }
+    await n.page.getByTestId("quiz-results").waitFor();
+    const reward = n.page.getByTestId("noor-reward");
+    await reward.waitFor({ timeout: 5000 }).catch(() => null);
+    check("Noor: a finished quiz reveals a treat", (await reward.count()) === 1 && ((await reward.textContent()) ?? "").includes("Golden Ramadan Date"), await reward.textContent().catch(() => ""));
+    check("Noor: the reveal does not take focus", await n.page.evaluate(() => !document.querySelector("[data-testid=noor-reward]")?.contains(document.activeElement)));
+    await axe(n.page, "Noor reward reveal");
+    const evs = await n.page.evaluate(() => JSON.parse(localStorage.getItem("rifq.garden.v1") ?? "{}").events ?? []);
+    check("Noor: the quiz is recorded once as learning", evs.filter((e) => e.kind === "quiz").length === 1, JSON.stringify(evs.map((e) => e.id)));
+    await n.page.goto(BASE + "/noor", { waitUntil: "networkidle" });
+    check("Noor: streak and today update", ((await n.page.getByTestId("noor-current").textContent()) ?? "").includes("1 day") && (await n.page.getByTestId("noor-today").getAttribute("data-done")) === "true");
+    const earned = await n.page.$$eval("[data-testid='noor-treat']", (els) => els.reduce((a, e) => a + Number(e.getAttribute("data-count")), 0));
+    check("Noor: the collection holds the day's treat and the first-day milestone", earned === 2, String(earned));
+    check("Noor: today is marked on the week calendar", (await n.page.locator("[data-active='true'][data-day]").count()) >= 1);
+    check("Noor: the reveal is shown only once a day", (await n.page.getByTestId("noor-reward").count()) === 0);
+    await axe(n.page, "Noor Streak");
+    check("Ramadan and Noor: no console errors", [...errors, ...r.errors, ...n.errors].length === 0, [...errors, ...r.errors, ...n.errors].join(" | "));
+    await n.ctx.close();
+
+    for (const [lang, label] of [["ar", "Arabic"], ["am", "Amharic"]]) {
+      const m = await newPage(browser, { lang, ramadan: "on" }, { width: 390, height: 844 });
+      for (const path of ["/ramadan", "/noor", "/dashboard"]) {
+        await m.page.goto(BASE + path, { waitUntil: "networkidle" });
+        await noOverflow(m.page, `${path} 390px ${label} Ramadan`);
+      }
+      await axe(m.page, `Dashboard Ramadan ${label} phone`);
+      await m.ctx.close();
+    }
   }
 } finally {
   await browser.close();
