@@ -8,6 +8,7 @@ import { IconArrow, IconBookmark, IconCopy } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { fmt } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
+import { recordActivity } from "@/lib/garden/store";
 import { hadithStore, recordHadithRead, toggleHadithBookmark } from "@/lib/hadith/store";
 import { COLLECTION_NAMES, COLLECTIONS, type CollectionSlug, type HadithRecord, type HadithText, type HadithVersion } from "@/lib/hadith/types";
 
@@ -30,6 +31,8 @@ function readId(): string | null {
   const id = new URLSearchParams(window.location.search).get("id");
   return id && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
 }
+
+const STUDY_MS = 20_000;
 
 export function HadithLibrary() {
   const [id, setId] = useState<string | null>(null);
@@ -257,6 +260,16 @@ function HadithDetail({ id, onBack }: { id: string; onBack: () => void }) {
       live = false;
     };
   }, [id, tick]);
+
+  // Studying a reviewed hadith counts for the Noor Streak after 20 seconds with its text open.
+  const studied = d.s === "ok" && d.record.status === "approved";
+  useEffect(() => {
+    if (!studied) return;
+    const timer = setTimeout(() => {
+      if (document.visibilityState === "visible") recordActivity("hadith", id);
+    }, STUDY_MS);
+    return () => clearTimeout(timer);
+  }, [studied, id]);
 
   const record = "record" in d ? d.record : undefined;
   const saved = local.bookmarks.some((b) => b.id === id);

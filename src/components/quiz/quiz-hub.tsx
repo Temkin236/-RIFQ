@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { dayOf } from "@/lib/garden/days";
+import { recordActivity } from "@/lib/garden/store";
 import { fmt } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
 import { personalBest, quizStore, recordAttempt, suggestTopics, trend } from "@/lib/quiz/store";
@@ -163,6 +164,7 @@ function QuizSession({ setup, onExit }: { setup: Setup; onExit: () => void }) {
   const Q = t.quiz;
   const [session, setSession] = useState<Session>({ s: "loading" });
   const [round, setRound] = useState(0);
+  const seedRef = useRef(0);
 
   useEffect(() => {
     let live = true;
@@ -173,7 +175,9 @@ function QuizSession({ setup, onExit }: { setup: Setup; onExit: () => void }) {
         live = false;
       };
     }
-    const p = new URLSearchParams({ mode: setup.mode, category: setup.category, seed: String(Math.floor(Math.random() * 1e9)) });
+    const seed = Math.floor(Math.random() * 1e9);
+    seedRef.current = seed;
+    const p = new URLSearchParams({ mode: setup.mode, category: setup.category, seed: String(seed) });
     if (setup.mode === "daily") p.set("day", dayOf(new Date()));
     if (setup.difficulty) p.set("difficulty", String(setup.difficulty));
     fetch(`/api/quiz?${p}`)
@@ -193,7 +197,11 @@ function QuizSession({ setup, onExit }: { setup: Setup; onExit: () => void }) {
   const next = () => {
     if (session.s !== "play") return;
     if (session.i + 1 >= session.questions.length) {
-      recordAttempt({ mode: setup.mode, category: setup.category, total: session.questions.length, correct: session.correct, day: dayOf(new Date()), t: Date.now() });
+      const day = dayOf(new Date());
+      recordAttempt({ mode: setup.mode, category: setup.category, total: session.questions.length, correct: session.correct, day, t: Date.now() });
+      // A finished session is a Noor Streak learning activity (the daily set once a day, others once a session).
+      const sessionRef = setup.mode === "daily" ? day : setup.mode === "review" ? String(Math.floor(Date.now() / 1000)) : String(seedRef.current);
+      recordActivity("quiz", `${setup.mode}-${sessionRef}`);
       setSession({ s: "done", total: session.questions.length, correct: session.correct });
     } else setSession({ ...session, i: session.i + 1, answered: false });
   };

@@ -9,7 +9,7 @@ import { addDays, daysInMonth, diffDays, isDay, monthStart, weekStart, type Day 
  * of personal activity; they are never presented as religious merit or reward.
  */
 
-export const KINDS = ["quran", "listen", "lesson", "reflection", "kindness"] as const;
+export const KINDS = ["quran", "listen", "lesson", "reflection", "kindness", "quiz", "hadith"] as const;
 export type Kind = (typeof KINDS)[number];
 
 export interface ActivityEvent {
@@ -29,11 +29,14 @@ export const CATEGORY_OF: Record<Kind, Category> = {
   lesson: "learning",
   reflection: "reflection",
   kindness: "kindness",
+  quiz: "learning",
+  hadith: "learning",
 };
 
 /** Builds the event for an action. Verse events are once per verse per day; others once per ref. */
 export function makeEvent(kind: Kind, ref: string, day: Day, t: number): ActivityEvent {
-  const id = kind === "quran" || kind === "listen" ? `${kind}:${ref}:${day}` : `${kind}:${ref}`;
+  // Verses and hadith count once per item per day; a lesson, note or quiz session once ever.
+  const id = kind === "quran" || kind === "listen" || kind === "hadith" ? `${kind}:${ref}:${day}` : `${kind}:${ref}`;
   return { id, kind, ref, day, t };
 }
 
@@ -43,6 +46,10 @@ const REF_RULES: Record<Kind, RegExp> = {
   lesson: /^[a-z]+-\d{1,3}$/,
   reflection: /^[a-z0-9-]{6,40}$/,
   kindness: /^[a-z0-9-]{6,40}$/,
+  /** A completed quiz session: "<mode>-<day or seed>", e.g. "daily-2026-12-13". */
+  quiz: /^[a-z]{3,10}-[0-9-]{1,12}$/,
+  /** An approved hadith record id. */
+  hadith: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
 };
 
 export function isValidEvent(e: unknown): e is ActivityEvent {
