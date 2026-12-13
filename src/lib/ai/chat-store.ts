@@ -2,13 +2,22 @@
 
 import { useSyncExternalStore } from "react";
 import type { Lang } from "@/lib/prefs/types";
+import type { AnswerCheck } from "./citations";
+import type { QuestionKind } from "./classify";
+import type { HadithSource } from "./hadith-evidence";
 import type { Source } from "./retrieve";
 
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   sources?: Source[];
-  notice?: "ai_unconfigured" | "refused" | "error" | "rate_limited" | "invalid";
+  /** Reviewed hadith the answer may cite as [H#]. */
+  hadith?: HadithSource[];
+  /** Whether hadith evidence was looked for, and what came back. */
+  hadithStatus?: "ok" | "unconfigured" | "unavailable" | "skipped";
+  kind?: QuestionKind;
+  check?: AnswerCheck;
+  notice?: "ai_unconfigured" | "refused" | "no_evidence" | "error" | "rate_limited" | "invalid";
 }
 export interface Conversation {
   id: string;
