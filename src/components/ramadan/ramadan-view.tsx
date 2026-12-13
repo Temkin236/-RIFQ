@@ -30,7 +30,7 @@ export function RamadanGreeting() {
   const r = useRamadan();
   return (
     <section aria-labelledby="ramadan-greeting" data-testid="ramadan-greeting" className="ramadan-hero relative overflow-hidden rounded-3xl p-6 sm:p-8" data-theme="dark">
-      <Lantern size={84} className="ramadan-lantern absolute end-6 top-0" />
+      <Lantern size={84} className="ramadan-lantern absolute end-6 top-0 max-sm:hidden" />
       <div className="relative flex items-center gap-4">
         <Crescent size={64} className="ramadan-moon-inline shrink-0" />
         <div>
