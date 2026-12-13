@@ -139,3 +139,9 @@ describe("private quiz history", () => {
     expect(suggestTopics(s)).toEqual(["pillars", "quran"]);
   });
 });
+
+describe("session mix", () => {
+  it("never serves a session of a single question type", () => {
+    for (let s = 1; s <= 500; s++) for (const k of [4, 5]) expect(new Set(generateSession(s, k).map((q) => q.type)).size, `seed ${s} k ${k}`).toBeGreaterThan(1);
+  });
+});

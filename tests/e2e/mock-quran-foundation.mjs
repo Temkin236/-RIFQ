@@ -8,6 +8,11 @@
  * It also answers a tiny subset of Supabase PostgREST for `hadith_records` (run `next start`
  * with SUPABASE_URL=http://127.0.0.1:3199 SUPABASE_ANON_KEY=e2e) so the Hadith Library can be
  * tested end to end. Like real RLS, it only returns approved rows without a reviewer token.
+ *
+ * And a scripted stand-in for the Anthropic Messages API streaming endpoint (run `next start`
+ * with ANTHROPIC_API_KEY=e2e ANTHROPIC_BASE_URL=http://127.0.0.1:3199), so the companion's
+ * evidence checks can be tested without a real model. GET /__e2e/anthropic-last returns the
+ * last request body, so tests can check exactly what the model would have been sent.
  */
 import { createServer } from "node:http";
 
@@ -53,9 +58,44 @@ const HADITH_BY_URN = {
   70: { collection: "bukhari", hadithNumber: "7" },
 };
 
+let lastAnthropic = null;
+
+/** Scripted answers keyed on the question; never real model output. */
+function scriptedAnswer(body) {
+  const turn = String(body.messages?.at(-1)?.content ?? "");
+  const question = /<question>\n([\s\S]*?)\n<\/question>/.exec(turn)?.[1] ?? "";
+  if (question.includes("MOCK_BAD")) {
+    return "The Prophet said that smiling is charity. Allah is One [S1] and merciful [S9].\n\nقال رسول الله تبسمك في وجه أخيك صدقة";
+  }
+  if (/\[H1\] /.test(turn)) return "This verse speaks of Allah's knowledge and care [S1]. A reviewed hadith is linked to it [H1].";
+  return "This verse speaks of Allah's knowledge and care [S1].";
+}
+
+function anthropic(req, res) {
+  let raw = "";
+  req.on("data", (c) => (raw += c));
+  req.on("end", () => {
+    if (req.headers["x-api-key"] !== "e2e" && req.headers.authorization !== "Bearer e2e") return send(res, 401, { type: "error", error: { type: "authentication_error", message: "bad key" } });
+    const body = JSON.parse(raw);
+    lastAnthropic = body;
+    const text = scriptedAnswer(body);
+    res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
+    const ev = (type, data) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
+    ev("message_start", { message: { id: "msg_e2e", type: "message", role: "assistant", model: body.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 0 } } });
+    ev("content_block_start", { index: 0, content_block: { type: "text", text: "" } });
+    for (const piece of text.match(/[\s\S]{1,24}/g)) ev("content_block_delta", { index: 0, delta: { type: "text_delta", text: piece } });
+    ev("content_block_stop", { index: 0 });
+    ev("message_delta", { delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 20 } });
+    ev("message_stop", {});
+    res.end();
+  });
+}
+
 createServer((req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
   const p = url.pathname;
+  if (p === "/v1/messages" && req.method === "POST") return anthropic(req, res);
+  if (p === "/__e2e/anthropic-last") return send(res, 200, lastAnthropic ?? {});
   if (p === "/oauth2/token" && req.method === "POST") {
     const ok = req.headers.authorization === `Basic ${Buffer.from("e2e:e2e").toString("base64")}`;
     return ok ? send(res, 200, { access_token: "e2e-token", expires_in: 3600, token_type: "bearer" }) : send(res, 401, {});
