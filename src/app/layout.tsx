@@ -29,6 +29,9 @@ export const metadata: Metadata = {
   authors: [{ name: PRODUCT.maintainer, url: PRODUCT.maintainerUrl }],
   creator: PRODUCT.maintainer,
   publisher: PRODUCT.maintainer,
+  appleWebApp: { capable: true, title: "RIFQ", statusBarStyle: "black-translucent" },
+  icons: { icon: "/icons/rifq.svg", apple: "/icons/rifq-192.png" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {

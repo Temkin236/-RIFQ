@@ -86,6 +86,15 @@ export function SiteHeader() {
 
         <div className="ms-auto flex shrink-0 items-center gap-2">
           <Link
+            href="/ramadan"
+            aria-current={pathname === "/ramadan" ? "page" : undefined}
+            data-testid="header-ramadan"
+            className="press hidden min-h-target min-w-target items-center justify-center gap-2 rounded-full border-2 border-accent px-3 font-semibold text-fg hover:bg-surface-2 md:inline-flex"
+          >
+            <IconCrescent size={20} />
+            <span className="sr-only">{t.ramadan.nav}</span>
+          </Link>
+          <Link
             href="/accessibility"
             aria-current={pathname === "/accessibility" ? "page" : undefined}
             className="press hidden min-h-target items-center gap-2 rounded-full border-2 border-accent px-3 font-semibold text-fg hover:bg-surface-2 md:inline-flex"
@@ -138,7 +147,7 @@ export function SiteHeader() {
       <div id={menuId} hidden={!open} className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-surface xl:hidden">
         <nav aria-label={t.nav.label} className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
           <ul className="grid gap-1 sm:grid-cols-2">
-            {[{ href: "/", label: t.nav.home, Icon: IconHome }, ...links, { href: "/accessibility", label: t.nav.accessibility, Icon: IconAccess }].map((l) => (
+            {[{ href: "/", label: t.nav.home, Icon: IconHome }, ...links, ...(ramadan?.active ? [] : [{ href: "/ramadan", label: t.ramadan.nav, Icon: IconCrescent }]), { href: "/accessibility", label: t.nav.accessibility, Icon: IconAccess }].map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}

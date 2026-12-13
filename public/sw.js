@@ -1,5 +1,5 @@
 /* RIFQ service worker: offline-first app shell, network-first pages, cache-first static assets. */
-const VERSION = "v1";
+const VERSION = "v2"; // keep in step with PAGES_CACHE in src/lib/offline/online.ts
 const PAGES = `rifq-pages-${VERSION}`;
 const ASSETS = `rifq-assets-${VERSION}`;
 const SHELL = [
@@ -20,6 +20,14 @@ const SHELL = [
   "/community",
   "/accessibility",
   "/profile",
+  "/about",
+  "/daily",
+  "/garden",
+  "/hadith",
+  "/quiz",
+  "/ramadan",
+  "/ramadan/about",
+  "/noor",
   "/manifest.webmanifest",
   "/icons/rifq.svg",
 ];

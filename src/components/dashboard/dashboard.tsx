@@ -79,9 +79,12 @@ export function Dashboard({ daily, duaVerses }: { daily: DailyVerse[]; duaVerses
                 {t.ramadan.challengesTitle}
               </h2>
               <p className="mt-2 text-muted">{t.ramadan.intro}</p>
-              <ButtonLink href="/ramadan" className="mt-4">
-                {t.ramadan.title}
-              </ButtonLink>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <ButtonLink href="/ramadan">{t.ramadan.title}</ButtonLink>
+                <ButtonLink href="/ramadan/about" variant="secondary">
+                  {t.ramadanAbout.button}
+                </ButtonLink>
+              </div>
             </section>
           </div>
         </div>
@@ -135,6 +138,10 @@ export function Dashboard({ daily, duaVerses }: { daily: DailyVerse[]; duaVerses
           <RamadanControls compact />
           <Link href="/ramadan" className="mt-2 inline-flex min-h-target items-center gap-1 font-semibold text-brand underline-offset-4 hover:underline">
             {t.ramadan.title}
+            <IconArrow size={16} className="rtl:-scale-x-100" />
+          </Link>
+          <Link href="/ramadan/about" data-testid="dash-ramadan-about" className="inline-flex min-h-target items-center gap-1 font-semibold text-brand underline-offset-4 hover:underline">
+            {t.ramadanAbout.button}
             <IconArrow size={16} className="rtl:-scale-x-100" />
           </Link>
         </section>

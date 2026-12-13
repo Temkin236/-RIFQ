@@ -1,5 +1,6 @@
 "use client";
 
+import { InstallCard } from "@/components/offline/install-card";
 import { PageHeader } from "@/components/ui/page-header";
 import { fmt } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/use-i18n";
@@ -57,6 +58,8 @@ export function AboutView() {
         </h2>
         <p className="mt-3">{a.privacyBody}</p>
       </section>
+
+      <InstallCard className="mt-10" />
     </div>
   );
 }
