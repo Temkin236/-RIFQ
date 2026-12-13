@@ -743,6 +743,43 @@ try {
     });
     check("API rejects oversized questions with 400", big.status === 400);
   }
+  // 15. M2: maintainer credit, About page, verse content search, audio seek bar, User-Agent-safe APIs.
+  {
+    const { ctx, page, errors } = await newPage(browser, { lang: "en" });
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    const credit = await page.textContent("[data-testid='maintainer-credit']");
+    check("M2: footer credits Temkin236 as maker", /Temkin236/.test(credit ?? "") && !/Claude/.test(credit ?? ""), credit ?? "");
+    await page.goto(BASE + "/about", { waitUntil: "networkidle" });
+    const maker = await page.textContent("[data-testid='about-maker']");
+    check("M2: About page names Temkin236", /Temkin236/.test(maker ?? ""));
+    await axe(page, "About");
+
+    await page.goto(BASE + "/quran", { waitUntil: "networkidle" });
+    await page.fill("input[type='search']", "patience");
+    await page.waitForSelector("[data-testid='content-hit']", { timeout: 5000 }).catch(() => null);
+    const hits = await page.$$eval("[data-testid='content-hit']", (els) => els.map((e) => e.getAttribute("href")));
+    check("M2: library searches the words of verses", hits.length > 0 && hits.every((h) => /^\/quran\/\d+\?ayah=\d+$/.test(h ?? "")), `${hits.length} hits`);
+    const src = await page.textContent("[data-testid='content-hits']");
+    check("M2: content search names its translation", /Saheeh International/.test(src ?? ""));
+    await axe(page, "Quran library with content search");
+
+    const bad = await fetch(BASE + "/api/quran/search?q=x");
+    check("M2: search API rejects a 1-letter query", bad.status === 400);
+    const ok = await (await fetch(BASE + "/api/quran/search?q=" + encodeURIComponent("الصبر"))).json();
+    check("M2: search API finds Arabic words", ok.status === "ok" && ok.hits.length > 0);
+
+    await page.goto(BASE + "/quran/1", { waitUntil: "networkidle" });
+    const disabledBefore = await page.$eval("[data-testid='audio-seek']", (e) => e.disabled);
+    await page.click("button[aria-label='Play recitation']");
+    const enabled = await page
+      .waitForFunction(() => !document.querySelector("[data-testid='audio-seek']")?.disabled, null, { timeout: 5000 })
+      .then(() => true)
+      .catch(() => false);
+    const valuetext = await page.$eval("[data-testid='audio-seek']", (e) => e.getAttribute("aria-valuetext"));
+    check("M2: seek bar waits for audio, then enables", disabledBefore && enabled, valuetext ?? "");
+    check("M2: no console errors", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  }
 } finally {
   await browser.close();
 }
