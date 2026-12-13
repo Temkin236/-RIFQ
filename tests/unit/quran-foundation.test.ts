@@ -110,6 +110,7 @@ describe("Quran Foundation client", () => {
     const h = call.init.headers as Record<string, string>;
     expect(h["x-auth-token"]).toBe("tok1");
     expect(h["x-client-id"]).toBe("cid");
+    expect(h["user-agent"]).toMatch(/^RIFQ\/[\d.]+ \(\+https:\/\/github\.com\/Temkin236\/-RIFQ; maintainer Temkin236\)$/);
   });
 
   it("reuses the token and caches responses", async () => {
