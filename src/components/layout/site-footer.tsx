@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n/use-i18n";
+import { PRODUCT } from "@/lib/identity";
 import { LogoMark } from "./logo";
 
 export function SiteFooter() {
   const { t, lang } = useI18n();
+  const credit = t.about.credit.split("{name}");
   const explore = [
     { href: "/quran", label: t.nav.quran },
     { href: "/companion", label: t.nav.companion },
@@ -14,6 +16,7 @@ export function SiteFooter() {
     { href: "/garden", label: t.garden.nav },
     { href: "/community", label: t.nav.community },
     { href: "/accessibility", label: t.nav.accessibility },
+    { href: "/about", label: t.about.nav },
   ];
   return (
     <footer className="relative mt-24 overflow-hidden border-t border-line bg-surface-2 pb-24 lg:pb-0">
@@ -30,6 +33,13 @@ export function SiteFooter() {
           <p className="mt-5 max-w-prose text-muted">{t.footer.mission}</p>
           <p className="mt-2 text-sm text-muted">{t.footer.privacy}</p>
           {lang !== "en" && <p className="mt-2 text-sm text-muted">{t.footer.reviewNote}</p>}
+          <p className="mt-4 text-sm text-muted" data-testid="maintainer-credit">
+            {credit[0]}
+            <a href={PRODUCT.maintainerUrl} className="font-semibold text-fg underline underline-offset-4 hover:text-brand" rel="noopener">
+              {PRODUCT.maintainer}
+            </a>
+            {credit[1]}
+          </p>
         </div>
         <nav aria-labelledby="footer-explore">
           <h2 id="footer-explore" className="font-semibold text-fg">

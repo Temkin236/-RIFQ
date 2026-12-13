@@ -10,6 +10,7 @@ import { SyncEngine } from "@/lib/sync/engine";
 import { GardenCelebration } from "@/components/garden/celebration";
 import { OfflineBanner } from "@/components/offline/offline-banner";
 import { ServiceWorkerRegister } from "@/components/offline/sw-register";
+import { PRODUCT } from "@/lib/identity";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -23,6 +24,9 @@ export const metadata: Metadata = {
   description:
     "RIFQ (رِفْق) is an adaptive, multilingual Islamic companion that makes the Quran, learning and worship accessible to Muslims of every ability.",
   applicationName: "RIFQ",
+  authors: [{ name: PRODUCT.maintainer, url: PRODUCT.maintainerUrl }],
+  creator: PRODUCT.maintainer,
+  publisher: PRODUCT.maintainer,
 };
 
 export const viewport: Viewport = {
